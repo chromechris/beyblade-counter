@@ -49,7 +49,7 @@ mobile/            Capacitor 7 project: capacitor.config.json, android/ and ios/
 store/             Play listing (play-listing.md) and App Store listing (app-store-listing.md), feature-graphic.html/.png,
                    icon-512.png, screenshots/ and screenshots-ios/ (PNGs git-ignored)
 tools/             build_database.py (wiki scrape -> JSON, --offline uses tools/cache), fetch_images.py, make_icons.py,
-                   make_store_assets.py, make_ios_assets.py, make_screenshots.mjs, build_desktop.py, build_android.py,
+                   make_ios_assets.py, make_screenshots.mjs, build_desktop.py, build_android.py,
                    sync_mobile.py, build_artifact.py, publish_wiki.py
 wiki/              documentation pages; tools/publish_wiki.py pushes them to the GitHub wiki
 tests/             pytest for engine + database
@@ -94,6 +94,8 @@ purpose; do not bring back glow, `//` separators, numbered badges or wide-tracke
   open it, so the photo picks stay visible.
 - Add/remove/wipe are one tap with Undo, never a confirm box. Touch targets are at least 44 px.
 - Navigation state is `{tab, opp, doc, vs}` in `history`; `MainActivity` maps Android's back button onto it.
+- The app icon is a folder with a clipped sheet showing our own drawing of a top (`tools/make_icons.py`, SVG in the
+  script). Keep Takara Tomy / Hasbro artwork out of the icon; the photos inside the app stay.
 - Motion is limited to the target's name being declassified and the stamp landing; off with reduced motion.
 
 ## Toolchain that is known to work on this PC
@@ -131,8 +133,7 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
   "App content" forms (answers in `store/play-listing.md`), trader status declaration (owner, due Feb 2027),
   closed test with 12 testers for 14 days, then production. On 2026-12-28 the listing draft got the 1.1.0
   text, feature graphic and 6 screenshots, and release 2 (1.1.0) was published to the internal
-  testers. Bump `versionCode` to 3 for the next upload; the owner adds the bundle by hand (over 10 MB).
-  The app icon still has the old green reticle design.
+  testers. 1.1.1 (`versionCode` 3: search lists on tap, new icon) is next; the owner adds the bundle by hand (over 10 MB).
 - Play automatic protection (on by default) requires `minSdkVersion` 24, set in `mobile/android/variables.gradle`.
 - GitHub wiki: owner clicks "Create the first page", then `python tools/publish_wiki.py`.
 - Optional: GitHub Release with the APK and exe attached; a LICENSE file; the 7 missing photos; code

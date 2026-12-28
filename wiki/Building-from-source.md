@@ -32,7 +32,7 @@ Pushing to `main` publishes `web/` to GitHub Pages through `.github/workflows/pa
 python tools/build_database.py            # scrape the Beyblade Wiki -> beycounter/data + web/data
 python tools/build_database.py --offline  # rebuild from the cached pages in tools/cache/
 python tools/fetch_images.py              # download product and part photos into web/img/
-python tools/make_icons.py                # web/icons/ and mobile/assets/ from a product photo
+python tools/make_icons.py                # draw the app icon for every platform (needs Chrome or Edge)
 ```
 
 ## Windows exe

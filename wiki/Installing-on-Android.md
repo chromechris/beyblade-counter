@@ -18,7 +18,7 @@ Build outputs are not stored in the repository. Get the file from whoever built 
 2. Open the **Files** app, find the APK and tap it.
 3. Android asks to allow installs from this source (Files, Drive, Gmail...). Tap **Settings**, switch **Allow from this source** on, and go back. This is asked once per source app.
 4. Tap **Install**. If Google Play Protect warns that the app is from an unknown developer, choose **More details** and **Install anyway**. The warning appears because the APK is signed with a development key, not because of its contents; the source is open.
-5. Tap **Open**. Spintelligence appears in the app drawer with the reticle icon.
+5. Tap **Open**. Spintelligence appears in the app drawer; its icon is a folder with a spinning top on a clipped sheet.
 
 ## Update
 

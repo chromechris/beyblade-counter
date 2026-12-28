@@ -260,7 +260,7 @@ beycounter/
   data/beyblade_x.json
 tools/build_database.py   wiki scraper / database builder (+ cache/)
 tools/fetch_images.py     downloads the product / part photos into web/img/
-tools/make_icons.py       app icons (web/icons/, mobile/assets/) from a product photo, with the reticle
+tools/make_icons.py       draws the app icon and writes it for the web, Android, iOS sources, Windows and Play
 tools/build_desktop.py    Windows .exe (PyInstaller + pywebview)
 tools/build_android.py    Android .apk (Capacitor + Gradle); tools/sync_mobile.py copies web/ -> mobile/www
 tools/publish_wiki.py     pushes wiki/*.md to the GitHub wiki

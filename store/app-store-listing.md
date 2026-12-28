@@ -25,7 +25,7 @@ macOS runner (no Mac needed). Screenshots: `node tools/make_screenshots.mjs ios`
 GitHub -> Actions -> "iOS build" -> Run workflow.
 - `upload` off: compile check for the Simulator (no secrets needed).
 - `upload` on: signed build uploaded to App Store Connect. The build number is the workflow run number;
-  the version is `MARKETING_VERSION` (1.1.0) in `mobile/ios/App/App.xcodeproj/project.pbxproj`.
+  the version is `MARKETING_VERSION` (1.1.1) in `mobile/ios/App/App.xcodeproj/project.pbxproj`.
   After 5-30 minutes it shows under TestFlight; add yourself as an internal tester and install it with
   the TestFlight app on the iPhone.
 

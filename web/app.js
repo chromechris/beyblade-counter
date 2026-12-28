@@ -8,7 +8,7 @@
   const RECENT_KEY = 'spintelligence.recent';
   const QUICK = ['DranSword 3-60F', 'DranBuster 1-60A', 'WizardRod 5-70DB', 'PhoenixWing 9-60GF', 'KnightShield 3-80N', 'HellsScythe 4-60T',
     'CobaltDragoon 2-60C', 'SharkEdge 3-60LF', 'UnicornSting 5-60GP', 'HellsChain 5-60HT', 'WizardArrow 4-80B', 'CobaltDrake 4-60F'];
-  const VERSION = '1.1.0';
+  const VERSION = '1.1.1';
   const SLOT_ORDER = ['blade', 'lock_chip', 'main_blade', 'assist_blade', 'assist_blade_2', 'ratchet', 'bit'];
   const BEATS = { Attack: 'Stamina', Stamina: 'Defense', Defense: 'Attack' };
   const K = { KO_SCALE: 25, BURST_SCALE: 30, SPIN_SCALE: 20, DASH_WEIGHT: 0.25, WEIGHT_PER_GRAM: 2.0, TYPE_BONUS: 1.1, MARGIN_GAIN: 3.0 };
