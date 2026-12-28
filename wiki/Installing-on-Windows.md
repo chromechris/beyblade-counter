@@ -1,6 +1,6 @@
 # Installing on Windows
 
-The Windows app is a single file, `Spintelligence.exe` (about 29 MB). There is nothing to install: run it and the app opens in its own window. It needs no Python and no internet connection.
+The Windows app is a single file, `Spintelligence.exe` (about 50 MB). There is nothing to install: run it and the app opens in its own window. It needs no Python and no internet connection.
 
 ## Requirements
 

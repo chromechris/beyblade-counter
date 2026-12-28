@@ -6,9 +6,18 @@ Anything in ballpoint blue can be pressed.
 
 ## Find a counter
 
-1. Answer **Who are you facing?** Tap the search box to open the full list, A to Z, and scroll to your opponent, or type to narrow it: a Takara Tomy name (*Dran Buster*), a Hasbro name (*Buster Dran*), a product code (*UX-01*) or part of a name. You can also tap one of the photos (your recent targets come first), or choose **Find it by photo** to look through every model.
+1. Answer **Who are you facing?** Tap the search box to open the full list, A to Z, and scroll to your opponent, or type to narrow it: a Takara Tomy name (*Dran Buster*), a Hasbro name (*Buster Dran*), a product code (*UX-01*) or part of a name. You can also tap one of the photos (your recent targets come first), or choose **Find it by photo** (see below).
 2. The target's sheet shows its photo, type and what it is weak to, plus its stats on larger screens. **Open its file** shows its parts; **Change target** starts again.
 3. **Best counters** puts the strongest pick on top and the rest in a ranked list below. Choose **Every model** or **Only mine**, and filter by type or line (BX, UX, CX, Hasbro). **Show more** extends the list.
+
+### Find it by photo
+
+Don't know its name? Choose **Find it by photo**, then **Take a photo** or **Choose a photo**. Shoot from straight above, with one Beyblade filling most of the picture and no strong glare. The app rings the Beyblade it found and names the blade, with other likely ones below in case the first is wrong.
+
+- The ratchet and bit are hidden from above, so pick the version you are facing.
+- Ring in the wrong place, or several Beyblades in the photo? Tap the right one in the photo.
+- In *My arsenal*, the same button lets you add what you photograph.
+- The photo is checked on your device. It is not uploaded or kept.
 
 ### Reading a verdict
 
@@ -33,7 +42,7 @@ Anything in ballpoint blue can be pressed.
 
 List the Beyblades you own, so **Only mine** can pick the best counter you actually have.
 
-- **Add**: tap the search box and pick from the list (type to narrow it), or press **Add to arsenal** under any photo in Dossiers. The button changes to **I own it**; press it again to remove the Beyblade.
+- **Add**: tap the search box and pick from the list (type to narrow it), press **Add to arsenal** under any photo in Dossiers, or use **Find it by photo**. The button changes to **I own it**; press it again to remove the Beyblade.
 - **Undo**: every change shows a message with an **Undo** button for a few seconds.
 - **Build a custom combo**: pick a blade, ratchet and bit (for Custom Line, a main blade, assist blade, optional second assist blade and lock chip). The stat totals update live; **Add to arsenal** saves the combo under its generated name, for example *PhoenixWing 9-60GF*.
 - **Back up or move your arsenal**: **Export JSON** writes your arsenal to a file and **Import JSON** merges a file into it. The format is the same as the Python command line's collection file, so it moves between the apps, the web app and the CLI. **Wipe arsenal** removes everything (Undo brings it back).

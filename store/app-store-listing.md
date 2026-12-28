@@ -67,13 +67,14 @@ user-generated content, messaging). Expected rating: 4+.
 ## App Privacy
 
 Data collection: **No, we do not collect data from this app.** (No account, no analytics, no ads, no
-network calls except loading the bundled pages; the arsenal stays in local storage on the device.)
+network calls except loading the bundled pages; the arsenal stays in local storage on the device, and photos for "Find it by photo" are processed only
+on the device. `NSCameraUsageDescription` in Info.plist explains the camera prompt.)
 
 ## App Review notes
 
 ```
 Spintelligence is an unofficial, free fan tool for the Beyblade X spinning-top game. It needs no account and works fully offline: the database of official part stats and the product photos are bundled in the app.
-How to try it: on "Find a counter" type a name such as "Dran Buster" and pick it (or tap one of the photos); the app ranks every model by how well it counters that target and explains each score. "My arsenal" lets you log the tops you own (or assemble a custom combo) so the ranking can use only those. "Dossiers" lists every model with its stats.
+How to try it: on "Find a counter" type a name such as "Dran Buster" and pick it (or tap one of the photos); the app ranks every model by how well it counters that target and explains each score. "Find it by photo" suggests which top is in a photo taken from above; it runs on the device. "My arsenal" lets you log the tops you own (or assemble a custom combo) so the ranking can use only those. "Dossiers" lists every model with its stats.
 Product names and photos are used only to identify the parts; the app states on its About screen, footer and in this listing that it is not affiliated with Takara Tomy, Hasbro or the Beyblade franchise.
 ```
 

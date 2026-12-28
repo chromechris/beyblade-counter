@@ -43,11 +43,14 @@ only on this PC.
 ```
 beycounter/        Python engine (engine.py = scoring model), database loader, collection, CLI, data/beyblade_x.json
 web/               index.html, app.js (same model as engine.py, UI), style.css (theme), sw.js (offline cache),
+                   matcher/ (photo matcher: matcher.js worker, model.bin, engine*.wasm),
                    manifest.webmanifest, privacy.html, data/beyblade_x.json, img/ (369 photos), icons/
 mobile/            Capacitor 7 project: capacitor.config.json, android/ and ios/ (generated projects, committed), assets/ (icon sources)
                    android/keystore.properties + release.keystore = upload key, GIT-IGNORED, never commit or print
 store/             Play listing (play-listing.md) and App Store listing (app-store-listing.md), feature-graphic.html/.png,
                    icon-512.png, screenshots/ and screenshots-ios/ (PNGs git-ignored)
+tools/photo/       trains the photo matcher (steps in wiki/Building-from-source.md); output in tools/photo_data/, git-ignored
+my-test-photos/    the owner's own photos, git-ignored: a test only, never train on them, never publish them
 tools/             build_database.py (wiki scrape -> JSON, --offline uses tools/cache), fetch_images.py, make_icons.py,
                    make_ios_assets.py, make_screenshots.mjs, build_desktop.py, build_android.py,
                    sync_mobile.py, build_artifact.py, publish_wiki.py
@@ -69,6 +72,14 @@ tests/             pytest for engine + database
 - **Offline**: the web app's `sw.js` precaches the shell + database and, after `app.js` posts the photo
   list, all photos. Bump `SHELL_VERSION` in `sw.js` when the precache list changes. The service worker is
   skipped inside Capacitor (`window.Capacitor`) and registers on localhost for testing.
+- **Find it by photo** (since 1.1.1): `web/matcher/matcher.js` runs a small MobileNetV2 (int8, 118 blades) in a web
+  worker: once to find the Beyblade, once closer, then on a crop turned four ways to name the *blade*; the person
+  picks the model, because ratchet and bit are hidden from above. No upload, no CAMERA permission on Android (the phone's
+  camera app takes the picture; declaring the permission would break that), `MainActivity` deletes the picture on
+  the next start. Trained only on made-up phone photos (`tools/photo/synth.py`) of the wiki's studio pictures. Measured
+  on held-out pictures in such photos: 93 % first guess, 99 % in the top 5. Real photos tested: 3, all of one GolemRock.
+  New blades need a new training run; Mister Fantastic has no picture. `cut()`/`identify()` exist twice (matcher.js
+  and tools/photo/real.py): change both, then run `parity.py`.
 - **Mobile**: `tools/sync_mobile.py` copies `web/` -> `mobile/www` (minus `sw.js`); `npx cap sync android`
   copies that into `android/app/src/main/assets/public`. Android 15 edge-to-edge is handled by
   `adjustMarginsForEdgeToEdge: "auto"` in `capacitor.config.json` plus the dark `windowBackground` in
@@ -133,7 +144,7 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
   "App content" forms (answers in `store/play-listing.md`), trader status declaration (owner, due Feb 2027),
   closed test with 12 testers for 14 days, then production. On 2026-12-28 the listing draft got the 1.1.0
   text, feature graphic and 6 screenshots, and release 2 (1.1.0) was published to the internal
-  testers. 1.1.1 (`versionCode` 3: search lists on tap, new icon) is next; the owner adds the bundle by hand (over 10 MB).
+  testers. 1.1.1 (`versionCode` 3: find it by photo, search lists on tap, new icon) is next; the owner adds the bundle by hand (over 10 MB).
 - Play automatic protection (on by default) requires `minSdkVersion` 24, set in `mobile/android/variables.gradle`.
 - GitHub wiki: owner clicks "Create the first page", then `python tools/publish_wiki.py`.
 - Optional: GitHub Release with the APK and exe attached; a LICENSE file; the 7 missing photos; code

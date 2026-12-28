@@ -119,6 +119,8 @@ select { min-height: 46px; max-width: 100%; padding: 0 34px 0 12px; border: 1.5p
 .btn.primary:hover { background: #14317a; }
 .btn.danger { border-color: var(--bad); color: var(--bad); }
 .btn.danger:hover { background: #f7e3e1; }
+.btn svg { width: 22px; height: 22px; margin-right: 10px; flex: none; }
+.link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--pen); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .btn:active, .own:active { transform: translateY(1px); }
 .btn.wide { width: 100%; margin-top: 14px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
@@ -264,6 +266,16 @@ select { min-height: 46px; max-width: 100%; padding: 0 34px 0 12px; border: 1.5p
 .redacted { display: inline-block; width: 1.9em; height: .85em; margin-right: 5px; background: var(--ink); vertical-align: -.08em; }
 .est { color: var(--poor); }
 
+/* find it by photo: the person's own photo is clipped in as evidence, with a ring around what was matched */
+.evidence { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 24px; align-items: start; margin: 28px 0 22px; }
+.evidence .print { width: fit-content; max-width: 100%; }
+.evidence canvas { display: block; width: auto; max-width: 100%; max-height: 300px; cursor: crosshair; }
+.evidence .n { font-size: 1.375rem; }
+.evidence .s { margin-top: 10px; }
+.others { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.other { margin-top: 12px; }
+.modal .lead { margin-top: 10px; }
+
 .about p { max-width: 65ch; }
 .doc { max-width: 860px; margin: 10px auto 0; line-height: 1.6; }
 .doc h1 { font: 700 1.9rem/1.2 var(--form); }
@@ -350,6 +362,11 @@ select { min-height: 46px; max-width: 100%; padding: 0 34px 0 12px; border: 1.5p
   .modal h2 { font-size: 1.375rem; }
   .detail { grid-template-columns: minmax(0, 1fr); gap: 22px; margin-top: 18px; }
   .detail .print { width: min(210px, 64%); }
+  .evidence { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; margin: 26px 0 18px; }
+  .evidence canvas { max-height: 200px; }
+  .evidence .n { font-size: 1.125rem; }
+  .evidence .lead, .evidence .s { font-size: .9375rem; line-height: 1.4; }
+  .others { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .parts th, .parts td { padding: 6px 2px; }
   .parts td { font-size: .9375rem; }
   .parts thead th { font-size: .75rem; }

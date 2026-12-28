@@ -33,7 +33,8 @@ Unofficial Beyblade X counter picker. Study the target, pick the counter.
 Spintelligence studies the Beyblade X you are about to face and tells you which model is the most effective counter, using only the stat numbers printed on each part. Log the Beyblades you own and it picks the best counter from your own arsenal.
 
 HOW IT WORKS
-• Find a counter: search any Beyblade X by its Takara Tomy or Hasbro name, product code or part of the name, or find it by photo. You see its type, its stats and what it is weak to.
+• Find a counter: search any Beyblade X by its Takara Tomy or Hasbro name, product code or part of the name. You see its type, its stats and what it is weak to.
+• Find it by photo: don't know its name? Take a photo from above and the app suggests which blade it is. The photo is checked on your phone and never uploaded.
 • The best counter comes first, with a score, a stamped verdict (strong counter, favourable, even, unfavourable, bad matchup), your best plan, what to watch for and a head-to-head comparison. Every other model follows, ranked.
 • My arsenal: add the models you own with one tap, or build a custom combo (blade, ratchet, bit, or Custom Line main blade, assist blades and lock chip) with live stat totals. Choose "Only mine" to see the best counter you actually have. Export and import your arsenal as a file.
 • Dossiers: 248 official models and 260 parts across the BX, UX and CX lines and Hasbro releases, each with its published numbers, aliases and release information.
@@ -42,7 +43,7 @@ THE MODEL
 Stat totals follow the official stat sheet. For every candidate the app scores the three ways a battle ends (knock-out, burst, spin finish) in both directions, adds the official type triangle (Attack beats Stamina, Stamina beats Defense, Defense beats Attack) and reports a 0–100 assessment. It compares published numbers only; launch skill, stadium and part wear are not in the file.
 
 PRIVATE BY DESIGN
-No account, no ads, no analytics, no server. The database and every photo are inside the app, so it works fully offline, and your arsenal never leaves your device.
+No account, no ads, no analytics, no server. The database and every photo are inside the app, so it works fully offline, and your arsenal and photos never leave your device.
 
 UNOFFICIAL FAN-MADE TOOL
 Spintelligence is an independent fan project. It is not affiliated with, endorsed by or sponsored by Takara Tomy, Hasbro or the Beyblade franchise. Beyblade and Beyblade X are trademarks of their respective owners. Product names and photos are used only to identify the parts. Stats are the values published by Takara Tomy / Hasbro as transcribed by the Beyblade Wiki (CC BY-SA). Source code: github.com/chromechris/beyblade-counter
@@ -68,7 +69,7 @@ Spintelligence is an independent fan project. It is not affiliated with, endorse
 | Target audience and content | Target age groups: 13 and over (not designed for children). The app does not unintentionally appeal to children in a way that triggers the Families policy; if the review disagrees, the Families program is still passable because there are no ads, purchases or data collection |
 | News app | No |
 | COVID-19 contact tracing / status | No |
-| Data safety | Does the app collect or share user data: **No**. No data collected, no data shared, no data encrypted in transit (none leaves the device), users can delete all data by uninstalling or clearing data. No third-party SDKs |
+| Data safety | Does the app collect or share user data: **No**. No data collected, no data shared, no data encrypted in transit (none leaves the device), users can delete all data by uninstalling or clearing data. No third-party SDKs. Photos for "Find it by photo" are processed only on the device, in memory, which Google does not count as collection |
 | Government app | No |
 | Financial features | None |
 | Health | Not a health app |
@@ -78,6 +79,16 @@ Spintelligence is an independent fan project. It is not affiliated with, endorse
 
 ```
 First release of Spintelligence: Beyblade X counter picker with 248 official models, offline database and photos, your own arsenal, custom combos, export/import. Unofficial fan-made tool.
+```
+
+## Release notes (1.1.1)
+
+```
+<en-US>
+• New: Find it by photo. Take a photo from above and the app suggests which Beyblade it is
+• Tap a search box to see every Beyblade from A to Z, then scroll or type to find yours
+• New app icon and a dark launch screen
+</en-US>
 ```
 
 ## Before every upload

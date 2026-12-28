@@ -36,10 +36,13 @@ python serve.py
 This opens `http://localhost:8792/web/` in your browser:
 
 * **Find a counter** - type the target's name (Takara Tomy or Hasbro) or code,
-  or tap its photo. The best counter comes first, with a score, a stamped
+  or tap its photo, or use *Find it by photo*. The best counter comes first, with a score, a stamped
   verdict, the plan, the danger and a head-to-head comparison; the rest follow
   as a ranked list. Switch to *Only mine* to rank only the Beyblades you own;
   filter by type or line (BX / UX / CX / Hasbro).
+* **Find it by photo** - take or choose a photo from straight above and the app
+  suggests which blade it is, best match first. It runs on the device (no
+  upload). The ratchet and bit are hidden from above, so you pick those.
 * **My arsenal** - log official models by name, or assemble a custom combo
   (Blade + Ratchet + Bit, or a Custom Line main blade + assist blade + lock
   chip) with live stat totals. Export / import it as JSON (same format as the
@@ -61,7 +64,7 @@ Rebuild it after changing the web app or the database:
 
 ```bash
 pip install pyinstaller pywebview
-python tools/build_desktop.py        # -> dist/Spintelligence.exe (~30 MB)
+python tools/build_desktop.py        # -> dist/Spintelligence.exe (~50 MB)
 ```
 
 `python desktop.py` runs the same window straight from source.
@@ -260,12 +263,13 @@ beycounter/
   data/beyblade_x.json
 tools/build_database.py   wiki scraper / database builder (+ cache/)
 tools/fetch_images.py     downloads the product / part photos into web/img/
+tools/photo/              trains the photo matcher (needs an NVIDIA GPU; steps in the wiki) and writes web/matcher/
 tools/make_icons.py       draws the app icon and writes it for the web, Android, iOS sources, Windows and Play
 tools/build_desktop.py    Windows .exe (PyInstaller + pywebview)
 tools/build_android.py    Android .apk (Capacitor + Gradle); tools/sync_mobile.py copies web/ -> mobile/www
 tools/publish_wiki.py     pushes wiki/*.md to the GitHub wiki
 wiki/                     documentation pages (GitHub wiki source)
-web/                      the browser UI: index.html, app.js, style.css, data/, img/, icons/, sw.js, manifest
+web/                      the browser UI: index.html, app.js, style.css, matcher/, data/, img/, icons/, sw.js, manifest
 mobile/                   Capacitor project (android/ and ios/, both generated and committed)
 .github/workflows/pages.yml   publishes web/ to GitHub Pages
 .github/workflows/ios.yml     builds the iOS app on a macOS runner, optionally uploads to TestFlight

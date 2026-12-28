@@ -95,3 +95,13 @@ def test_best_path_tie_order_matches_web_app():
     assert Pressure(0.6, 0.6, 0.6).best_path == "knock-out"
     assert Pressure(0.2, 0.6, 0.6).best_path == "burst"
     assert Pressure(0.2, 0.3, 0.6).best_path == "spin finish"
+
+
+def test_photo_matcher_only_names_blades_on_file(db):
+    """web/matcher/model.bin must match the database: every blade it can name has at least one model to pick."""
+    raw = (Path(__file__).parent.parent / "web" / "matcher" / "model.bin").read_bytes()
+    assert raw[:4] == b"BEY1"
+    known = json.loads(raw[8:8 + int.from_bytes(raw[4:8], "little")])["blades"]
+    used = {m.parts.get("blade") or m.parts.get("main_blade") for m in db.models.values()}
+    assert set(known) <= used
+    assert used - set(known) <= {"Blade - Mister Fantastic"}, "new blades: retrain the photo matcher (tools/photo)"

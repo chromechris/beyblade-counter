@@ -35,11 +35,30 @@ python tools/fetch_images.py              # download product and part photos int
 python tools/make_icons.py                # draw the app icon for every platform (needs Chrome or Edge)
 ```
 
+## Photo matcher
+
+*Find it by photo* runs a small neural network on the device: `web/matcher/model.bin` (the network), `engine*.wasm` (its two inner loops, one version for phones without SIMD) and `matcher.js` (a web worker). To rebuild them, for example after new Beyblades are added to the database (needs PyTorch with an NVIDIA GPU, `timm`, OpenCV and Rust):
+
+```bash
+python tools/photo/fetch.py               # every picture on the wiki's blade pages -> tools/photo_data/ (git-ignored)
+python tools/photo/collect.py             # list the distinct pictures per blade + contact sheets to check them
+python tools/photo/sprites.py             # cut the blades out of their white background
+python tools/photo/train.py NAME --steps 9000 --model mobilenetv2_100.ra_in1k --bs 128 --lr 1.5e-3   # train with one picture per blade held back, to measure accuracy
+python tools/photo/calibrate.py NAME      # accuracy through the app's own steps, and when it may sound sure (SURE in app.js)
+# then the same train.py line with --all: every picture, for the version that ships
+python tools/photo/real.py NAME           # test on real photos in my-test-photos/ (git-ignored, never trained on)
+python tools/photo/export.py NAME         # -> web/matcher/model.bin
+python tools/photo/parity.py NAME         # the app's version must answer like the training version
+python tools/photo/build_engine.py        # only after changing tools/photo/engine/engine.rs
+```
+
+There are only a few studio pictures per blade, so `synth.py` turns them into made-up phone photos while training: tilted, blurred, badly lit, on all kinds of surfaces, in other colours.
+
 ## Windows exe
 
 ```bash
 pip install pyinstaller pywebview
-python tools/build_desktop.py             # -> dist/Spintelligence.exe (about 29 MB)
+python tools/build_desktop.py             # -> dist/Spintelligence.exe (about 50 MB)
 ```
 
 `desktop.py` runs the same window from source. The exe bundles the whole `web/` folder and serves it to a WebView2 window from a local port; the arsenal is kept in `%APPDATA%\BeybladeCounter`.

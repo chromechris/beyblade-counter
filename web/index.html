@@ -88,6 +88,7 @@
         <input id="colSearch" type="search" placeholder="Type a name, or scroll" autocomplete="off" autocapitalize="off" spellcheck="false">
         <div id="colDrop" class="dropdown hidden"></div>
       </div>
+      <div class="actions"><button class="btn" data-doc="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Find it by photo</button></div>
       <div id="colCards" class="cards"></div>
 
       <details class="fold" id="builder">
@@ -109,7 +110,7 @@
         <p class="lead">Your arsenal is stored only on this device. Export it to keep a copy or to load it on another one.</p>
         <div class="actions">
           <button id="exportBtn" class="btn">Export JSON</button>
-          <label class="btn" tabindex="0" id="importLabel">Import JSON <input id="importFile" type="file" accept="application/json" hidden></label>
+          <label class="btn" tabindex="0" role="button">Import JSON <input id="importFile" type="file" accept="application/json" hidden></label>
           <button id="clearBtn" class="btn danger">Wipe arsenal</button>
         </div>
       </details>

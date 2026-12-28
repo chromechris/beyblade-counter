@@ -25,4 +25,4 @@ Push a new version to the site and the installed app picks it up the next time i
 
 - The arsenal is stored in the browser's local storage for that site. Clearing site data removes it, so use **Export JSON** for a backup.
 - Safari can discard a site's stored data after a few weeks without use when the site is *not* on the home screen. Installed home-screen apps keep their data.
-- The offline cache (app shell, database, photos) takes about 14 MB.
+- The offline cache (app shell, database, photo matcher, photos) takes about 17 MB.

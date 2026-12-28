@@ -356,7 +356,7 @@
       <h3>Or tap one of these</h3>
       <div class="picks">${recent.map(m => thumb(m, 'Recent')).join('')}${quick.map(m => thumb(m)).join('')}</div>
       <h3>Don’t know its name?</h3>
-      <button class="btn" data-goto="browse">Find it by photo</button>`;
+      <button class="btn" data-doc="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Find it by photo</button>`;
   }
 
   function renderResults() {
@@ -405,7 +405,7 @@
   function renderCollection() {
     const ms = collectionModels();
     $('#colCards').innerHTML = ms.length ? ms.map(modelCard).join('')
-      : '<div class="note"><p>Your arsenal is empty. Search above, or tick off the ones you own from their photos.</p><button class="btn" data-goto="browse">Browse by photo</button></div>';
+      : '<div class="note"><p>Your arsenal is empty. Search above, take a photo of one, or tick them off in the dossiers.</p><button class="btn" data-goto="browse">Open the dossiers</button></div>';
     $('#colCount').textContent = ms.length;
   }
 
@@ -467,10 +467,117 @@
         <h3>Data and licences</h3>
         <p>Part and product stats as published by Takara Tomy / Hasbro and transcribed by the <a href="https://beyblade.fandom.com" target="_blank" rel="noopener">Beyblade Wiki</a> (CC BY-SA 3.0): ${DB ? DB.modelsList.length : 0} models, ${DB ? DB.partsList.length : 0} parts.</p>
         <h3>Privacy</h3>
-        <p>No account, no tracking, no server. Your arsenal stays on this device. <a href="privacy.html">Read the privacy policy.</a></p>
+        <p>No account, no tracking, no server. Your arsenal and your photos stay on this device. <a href="privacy.html">Read the privacy policy.</a></p>
         <h3>Source</h3>
         <p><a href="https://github.com/chromechris/beyblade-counter" target="_blank" rel="noopener">github.com/chromechris/beyblade-counter</a></p>
       </div>`;
+  }
+
+  // ------------------------------------------------------- find it by photo
+  // matcher/matcher.js names the blade in a photo, in a worker on this device. Nothing is uploaded or kept.
+  let worker = null, jobs = new Map(), shot = null;   // shot: {canvas, busy, error, result, blade}
+  function matcher(msg = {}) {
+    if (!worker) {
+      worker = new Worker('matcher/matcher.js');
+      const fail = text => { for (const j of jobs.values()) j.reject(new Error(text)); jobs.clear(); worker = null; };
+      worker.onmessage = ({ data: d }) => { const j = jobs.get(d.id); jobs.delete(d.id); if (j) d.error ? j.reject(new Error(d.error)) : j.resolve(d.result); };
+      worker.onerror = e => fail(e.message || 'the matcher did not start');
+    }
+    return new Promise((resolve, reject) => { const id = Math.random(); jobs.set(id, { resolve, reject }); worker.postMessage({ id, ...msg }); });
+  }
+  const bladeId = m => m.parts.blade || m.parts.main_blade;
+  const modelsWith = blade => byName(DB.modelsList.filter(m => bladeId(m) === blade));
+
+  async function readPhoto(file) {
+    const url = URL.createObjectURL(file), im = new Image();
+    try {
+      im.src = url;
+      await im.decode();
+      const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.imageSmoothingQuality = 'high';
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(im, 0, 0, c.width, c.height);
+      return c;
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function identify(canvas, at) {
+    const mine = shot = { canvas, at, busy: true };
+    renderPhoto();
+    try {
+      const img = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      const result = await matcher({ img: { data: img.data, width: img.width, height: img.height }, at });
+      if (shot !== mine) return;
+      mine.result = result;
+      if (result.found >= FOUND) mine.blade = result.top[0].blade;
+    } catch (e) { console.error(e); mine.error = 'The matcher could not start on this device. You can still look through the dossiers.'; }
+    mine.busy = false;
+    if (shot === mine) renderPhoto(true);
+  }
+
+  async function takePhoto(file) {
+    try { await identify(await readPhoto(file)); }
+    catch (e) { shot = { error: 'That file could not be opened as a photo. Try another one.' }; renderPhoto(true); }
+  }
+
+  const FOUND = 0.4, SURE = 0.4;   // set with tools/photo/calibrate.py; below FOUND: no Beyblade in the photo; from SURE on: say its name without "maybe"
+  const canTake = matchMedia('(pointer: coarse)').matches;
+  const shutter = (first, again) => `<div class="actions">
+      ${canTake ? `<label class="btn${first ? ' primary' : ''}" tabindex="0" role="button">${again ? 'Take another photo' : 'Take a photo'}<input type="file" accept="image/*" capture="environment" data-photo hidden></label>` : ''}
+      <label class="btn${first && !canTake ? ' primary' : ''}" tabindex="0" role="button">${again && !canTake ? 'Choose another photo' : 'Choose a photo'}<input type="file" accept="image/*" data-photo hidden></label></div>`;
+
+  function photoHtml() {
+    const s = shot, head = `<p class="marking">Top secret</p><h2 id="modalTitle" tabindex="-1">Find it by photo</h2>`;
+    const dossiers = '<p class="other"><button class="link" data-goto="browse">Look through the dossiers instead</button></p>';
+    if (!s) return `${head}
+      <p class="lead">Take a photo from straight above, with one Beyblade filling most of the picture. Good light helps; strong glare does not.</p>
+      ${shutter(true)}
+      <p class="lead">The photo is checked on this device. It is not uploaded or kept.</p>${dossiers}`;
+    const evidence = s.canvas ? '<div class="shot"><span class="print clip" id="shotPrint"></span></div>' : '';
+    if (s.busy) return `${head}<div class="evidence">${evidence}<div role="status"><p class="n">Checking the files…</p></div></div>`;
+    if (s.error) return `${head}<div class="note" role="status"><p>${esc(s.error)}</p></div>${shutter(true, true)}${dossiers}`;
+    if (!s.blade) return `${head}<div class="evidence">${evidence}<div role="status">
+        <p class="n">No Beyblade found in this photo</p>
+        <p class="lead">Try again from straight above and closer. Or tap the Beyblade in the photo and it will look there.</p></div></div>${shutter(true, true)}${dossiers}`;
+    const best = s.result.top[0], name = b => esc(DB.parts.get(b).name), picked = s.blade !== best.blade;
+    const ms = modelsWith(s.blade), forArsenal = here.tab === 'collection';
+    const others = s.result.top.filter(t => t.blade !== s.blade).slice(0, 6);
+    const title = picked ? name(s.blade) : best.p >= SURE ? `It’s ${/^[AEIOU]/.test(name(s.blade)) ? 'an' : 'a'} ${name(s.blade)}` : `Not sure. Maybe ${name(s.blade)}?`;
+    return `${head}
+      <div class="evidence">${evidence}<div role="status">
+        <p class="n">${title}</p>
+        <p class="lead">${ms.length === 1 ? (forArsenal ? 'There is one version on file.' : 'There is one version on file. Tap it to see what beats it.')
+          : `The ratchet and bit are hidden from above, so ${forArsenal ? 'add the version you own.' : 'pick the version you are facing.'}`}</p>
+        <p class="s">Circle in the wrong place? Tap the Beyblade in the photo.</p></div></div>
+      ${forArsenal ? `<div class="cards">${ms.map(modelCard).join('')}</div>`
+        : `<div class="picks">${ms.map(m => `<button class="pick-btn" data-opponent="${esc(m.id)}">${print(m)}<span class="n">${nameOf(m)}</span><span class="s">${esc(subtitle(m))}</span></button>`).join('')}</div>`}
+      <h3>Not this one? It could be</h3>
+      <div class="picks others">${others.map(t => { const m = modelsWith(t.blade)[0]; return `<button class="pick-btn" data-blade="${esc(t.blade)}"><span class="print">${img(bladeImage(t.blade, m))}</span><span class="n">${name(t.blade)}</span></button>`; }).join('')}</div>
+      ${shutter(false, true)}${dossiers}`;
+  }
+  const bladeImage = (b, m) => { const p = DB.parts.get(b); return p.image ? partImage(p) : modelImage(m); };
+
+  function renderPhoto(focus) {
+    if (here.doc !== 'photo') return;
+    $('#modalBody').innerHTML = photoHtml();
+    const holder = $('#shotPrint');
+    if (holder) {
+      const c = shot.canvas, v = document.createElement('canvas'), g = v.getContext('2d'), side = Math.max(c.width, c.height);
+      v.width = c.width; v.height = c.height; g.drawImage(c, 0, 0);
+      if (shot.blade) {                     // ring what was looked at, like a grease pencil on a print
+        const { x, y, r } = shot.result.circle, px = (x + 1) / 2 * side - (side - c.width) / 2, py = (y + 1) / 2 * side - (side - c.height) / 2;
+        for (const [color, width] of [['#fff', .02], ['#b3261e', .011]]) { g.strokeStyle = color; g.lineWidth = side * width; g.beginPath(); g.arc(px, py, r * side / 2 * 1.06, 0, 7); g.stroke(); }
+      }
+      v.setAttribute('role', 'img'); v.setAttribute('aria-label', 'Your photo');
+      if (!shot.busy) v.addEventListener('click', e => {
+        const b = v.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * c.width, py = (e.clientY - b.top) / b.height * c.height;
+        identify(c, { x: (px + (side - c.width) / 2) / side * 2 - 1, y: (py + (side - c.height) / 2) / side * 2 - 1 });
+      });
+      holder.append(v);
+    }
+    if (focus) { $('#modal').scrollTop = 0; $('#modalTitle').focus({ preventScroll: true }); }
   }
 
   function findModel(id) { return DB.models.get(id) || collectionModels().find(m => m.id === id) || null; }
@@ -522,9 +629,10 @@
     } else if (newTarget) window.scrollTo(0, 0);
     const dlg = $('#modal');
     if (next.doc !== prev.doc || next.vs !== prev.vs) {
-      const m = next.doc && next.doc !== 'about' ? findModel(next.doc) : null;
-      if (m || next.doc === 'about') {
-        $('#modalBody').innerHTML = m ? fileHtml(m, next.vs) : aboutHtml();
+      const page = { about: aboutHtml, photo: photoHtml }[next.doc], m = next.doc && !page ? findModel(next.doc) : null;
+      if (m || page) {
+        if (next.doc === 'photo') { matcher().catch(() => {}); renderPhoto(); }   // have it ready by the time the photo is taken
+        else $('#modalBody').innerHTML = m ? fileHtml(m, next.vs) : page();
         if (!dlg.open) dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', '');
         dlg.scrollTop = 0;
         $('#modalTitle').focus({ preventScroll: true });
@@ -697,7 +805,9 @@
       const b = e.target.closest('button');
       if (!b) return;
       const d = b.dataset;
-      if (d.tab || d.goto) go({ tab: d.tab || d.goto });
+      if (d.tab || d.goto) go({ tab: d.tab || d.goto, doc: null, vs: false });
+      else if (d.doc) { shot = null; go({ doc: d.doc, vs: false }); }
+      else if (d.blade) { shot.blade = d.blade; renderPhoto(true); }
       else if (d.own) {
         const m = findModel(d.own);
         if (!m) return;
@@ -723,6 +833,9 @@
       const r = e.target.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeFile();
     });
+    // photo buttons are labels around a file input; both are redrawn with the dialog, so listen on the document
+    document.addEventListener('change', e => { if ('photo' in e.target.dataset && e.target.files[0]) takePhoto(e.target.files[0]); });
+    document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('label[role=button]')) { e.preventDefault(); $('input', e.target).click(); } });
     $('#toast button').addEventListener('click', () => { const f = undoFn; $('#toast').classList.add('hidden'); if (f) f(); });
     window.addEventListener('popstate', e => show(e.state || { tab: 'finder', opp: null, doc: null, vs: false }));
 
@@ -734,7 +847,6 @@
       else changeCollection(() => addToCollection(m), `Added ${m.name}`);
     });
     $('#exportBtn').addEventListener('click', exportCollection);
-    $('#importLabel').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#importFile').click(); } });
     $('#importFile').addEventListener('change', e => { if (e.target.files[0]) importCollection(e.target.files[0]); e.target.value = ''; });
     $('#clearBtn').addEventListener('click', () => {
       if (collection.entries.length) changeCollection(() => { collection.entries = []; }, 'Arsenal wiped');

@@ -36,6 +36,14 @@
 
 **Can two devices share one arsenal?** Not automatically; there is no account or sync. Export on one, import on the other.
 
+## Find it by photo
+
+**It names the wrong Beyblade.** Take the photo from straight above, closer, and without glare on the metal. Check that the red ring is around the Beyblade; if not, tap the Beyblade in the photo. The right one is often among the other suggestions.
+
+**It cannot tell the ratchet or bit.** They are hidden under the blade. Pick the version from the list.
+
+**A blade is never suggested.** The matcher knows the blades it was trained on: every blade in the database except Mister Fantastic, which has no photo on file. Newer ones need a new version of the app.
+
 ## The model
 
 **Is the score a win probability?** No. It compares published numbers only. Treat 70+ as "the numbers are clearly on your side". See [How the assessment works](How-the-assessment-works.md).

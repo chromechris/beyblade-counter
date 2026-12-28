@@ -21,3 +21,7 @@ mobile/android/release.keystore
 *.keystore
 store/screenshots/*.png
 store/screenshots-ios/*.png
+
+# photo matcher: training pictures, starter models and the owner's own test photos
+tools/photo_data/
+my-test-photos/
