@@ -159,7 +159,7 @@ Connect API key and uploads it to TestFlight. The four repository secrets it
 needs, the App Store listing text and the review answers are in
 `store/app-store-listing.md`. `python tools/make_ios_assets.py` refreshes the
 iOS icon and splash from `mobile/assets/`, and
-`node tools/make_ios_screenshots.mjs` renders the 6.9" iPhone screenshots into
+`node tools/make_screenshots.mjs ios` renders the 6.9" iPhone screenshots into
 `store/screenshots-ios/`. To build on a Mac instead:
 `cd mobile && npx cap sync ios && npx cap open ios`.
 

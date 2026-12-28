@@ -1,7 +1,7 @@
 # Spintelligence: project guide for agents
 
 Read this first. It is the hand-off for anyone (human or agent) picking the project up cold.
-Last updated 2026-12-27.
+Last updated 2026-12-28.
 
 ## What this is
 
@@ -46,10 +46,10 @@ web/               index.html, app.js (same model as engine.py, UI), style.css (
                    manifest.webmanifest, privacy.html, data/beyblade_x.json, img/ (369 photos), icons/
 mobile/            Capacitor 7 project: capacitor.config.json, android/ and ios/ (generated projects, committed), assets/ (icon sources)
                    android/keystore.properties + release.keystore = upload key, GIT-IGNORED, never commit or print
-store/             Play listing (play-listing.md) and App Store listing (app-store-listing.md), feature-graphic.png,
+store/             Play listing (play-listing.md) and App Store listing (app-store-listing.md), feature-graphic.html/.png,
                    icon-512.png, screenshots/ and screenshots-ios/ (PNGs git-ignored)
 tools/             build_database.py (wiki scrape -> JSON, --offline uses tools/cache), fetch_images.py, make_icons.py,
-                   make_store_assets.py, make_ios_assets.py, make_ios_screenshots.mjs, build_desktop.py, build_android.py,
+                   make_store_assets.py, make_ios_assets.py, make_screenshots.mjs, build_desktop.py, build_android.py,
                    sync_mobile.py, build_artifact.py, publish_wiki.py
 wiki/              documentation pages; tools/publish_wiki.py pushes them to the GitHub wiki
 tests/             pytest for engine + database
@@ -127,8 +127,10 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
   2026-11-11; store listing (text, Tools category, icon, feature graphic, 4 screenshots, contact email +
   website) saved as draft; internal testing release 1 (1.0.0) published to one tester. Still to do: the
   "App content" forms (answers in `store/play-listing.md`), trader status declaration (owner, due Feb 2027),
-  closed test with 12 testers for 14 days, then production. `versionCode` is already 2 (1.1.0) for the next upload;
-  the listing text and phone screenshots in the console still show the old design and must be replaced too.
+  closed test with 12 testers for 14 days, then production. On 2026-12-28 the listing draft got the 1.1.0
+  text, feature graphic and 6 screenshots, and internal release draft "2 (1.1.0)" got its notes; it still needs
+  the bundle (owner drags in `dist/Spintelligence-release.aab`) and the owner's OK before it is published.
+  The app icon still has the old green reticle design.
 - Play automatic protection (on by default) requires `minSdkVersion` 24, set in `mobile/android/variables.gradle`.
 - GitHub wiki: owner clicks "Create the first page", then `python tools/publish_wiki.py`.
 - Optional: GitHub Release with the APK and exe attached; a LICENSE file; the 7 missing photos; code

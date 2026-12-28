@@ -1,6 +1,8 @@
-// App Store screenshots of the web app at iPhone 6.9" size (1320 x 2868 = 440 x 956 points @3x).
+// Store screenshots of the web app.
 //
-//     node tools/make_ios_screenshots.mjs      ->  store/screenshots-ios/*.png
+//     node tools/make_screenshots.mjs ios    ->  store/screenshots-ios/*.png  (iPhone 6.9": 1320 x 2868)
+//     node tools/make_screenshots.mjs play   ->  store/screenshots/*.png      (Google Play 9:16: 1080 x 1920)
+//                                                + store/feature-graphic.png  (1024 x 500)
 //
 // Serves web/ itself on a free localhost port, starts its own headless Chrome (separate
 // temporary profile, stopped by its own PID at the end) and drives the page over the
@@ -13,8 +15,10 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'store', 'screenshots-ios');
-const W = 440, H = 956, SCALE = 3;
+const PLAY = process.argv[2] === 'play';
+if (!PLAY && process.argv[2] !== 'ios') throw new Error('usage: node tools/make_screenshots.mjs ios|play');
+const OUT = join(ROOT, 'store', PLAY ? 'screenshots' : 'screenshots-ios');
+const [W, H, SCALE] = PLAY ? [432, 768, 2.5] : [440, 956, 3];
 const BROWSERS = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
@@ -58,6 +62,7 @@ async function js(expr) {
   return r.result.value;
 }
 async function shot(name) {
+  await js(`(document.querySelector('#toast')?.classList.add('hidden'), 1)`);
   await js(`Promise.all([...document.images].filter(i => !i.complete).map(i => new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 4000); })))`);
   await sleep(600);
   const { data } = await send('Page.captureScreenshot', { format: 'png' });
@@ -96,6 +101,8 @@ try {
     window.__top = () => window.scrollTo(0, 0);
     window.__to = (sel, off = 0) => { const e = document.querySelector(sel); window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - off); };`);
 
+  // 0. The first sheet
+  await shot('00-who-are-you-facing.png');
   // 1. A target and its best counter
   await js(`__pick('#oppSearch', 'DranBuster 1-60A').then(() => __top())`);
   await shot('01-find-a-counter.png');
@@ -115,6 +122,12 @@ try {
   // 5. One full dossier
   await js(`(document.querySelector('#browseSearch').value = 'WizardRod 5-70DB', document.querySelector('#browseSearch').dispatchEvent(new Event('input')), document.querySelector('#browseCards [data-detail]').click())`);
   await shot('05-dossier-detail.png');
+  if (PLAY) {
+    await send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 500, deviceScaleFactor: 1, mobile: false });
+    await send('Page.navigate', { url: base.replace('web/index.html', 'store/feature-graphic.html') });
+    await sleep(800);
+    await shot('../feature-graphic.png');
+  }
 } finally {
   try { ws?.close(); } catch { /* ignore */ }
   chrome.kill();

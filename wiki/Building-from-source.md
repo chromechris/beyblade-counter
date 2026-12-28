@@ -78,7 +78,7 @@ The Xcode project lives in `mobile/ios/` (Capacitor with Swift Package Manager, 
 
 ```bash
 python tools/make_ios_assets.py           # icon + splash from mobile/assets/ into the Xcode asset catalog
-node tools/make_ios_screenshots.mjs       # 1320x2868 App Store screenshots -> store/screenshots-ios/
+node tools/make_screenshots.mjs ios       # 1320x2868 App Store screenshots -> store/screenshots-ios/
 ```
 
 On a Mac: `cd mobile && npm install && python3 ../tools/sync_mobile.py && npx cap sync ios && npx cap open ios`, pick your team in Xcode, build and run.

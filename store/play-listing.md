@@ -1,7 +1,8 @@
 # Google Play listing: Spintelligence
 
 Everything the Play Console asks for, ready to paste. Assets: `store/feature-graphic.png` (1024x500),
-`store/icon-512.png`, phone screenshots in `store/screenshots/` (1080x2400). Upload file:
+`store/icon-512.png`, phone screenshots in `store/screenshots/` (1080x1920, made with
+`node tools/make_screenshots.mjs play`, which also makes the feature graphic). Upload file:
 `dist/Spintelligence-release.aab` (built by `npm run android:release`).
 
 ## App details

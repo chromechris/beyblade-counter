@@ -2,7 +2,7 @@
 
 Everything App Store Connect asks for, plus the one-time setup for the cloud build. The iOS app is the
 Capacitor project in `mobile/ios/`; it is built and uploaded by `.github/workflows/ios.yml` on a GitHub
-macOS runner (no Mac needed). Screenshots: `node tools/make_ios_screenshots.mjs` -> `store/screenshots-ios/`
+macOS runner (no Mac needed). Screenshots: `node tools/make_screenshots.mjs ios` -> `store/screenshots-ios/`
 (1320 x 2868, the 6.9" iPhone size App Store Connect requires). The app is iPhone-only, so no iPad screenshots.
 
 ## One-time setup (owner)
