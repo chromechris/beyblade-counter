@@ -6,7 +6,7 @@ Anything in ballpoint blue can be pressed.
 
 ## Find a counter
 
-1. Answer **Who are you facing?** Type a Takara Tomy name (*Dran Buster*), a Hasbro name (*Buster Dran*), a product code (*UX-01*) or part of a name. You can also tap one of the photos (your recent targets come first), or choose **Find it by photo** to look through every model.
+1. Answer **Who are you facing?** Tap the search box to open the full list, A to Z, and scroll to your opponent, or type to narrow it: a Takara Tomy name (*Dran Buster*), a Hasbro name (*Buster Dran*), a product code (*UX-01*) or part of a name. You can also tap one of the photos (your recent targets come first), or choose **Find it by photo** to look through every model.
 2. The target's sheet shows its photo, type and what it is weak to, plus its stats on larger screens. **Open its file** shows its parts; **Change target** starts again.
 3. **Best counters** puts the strongest pick on top and the rest in a ranked list below. Choose **Every model** or **Only mine**, and filter by type or line (BX, UX, CX, Hasbro). **Show more** extends the list.
 
@@ -33,7 +33,7 @@ Anything in ballpoint blue can be pressed.
 
 List the Beyblades you own, so **Only mine** can pick the best counter you actually have.
 
-- **Add**: search for a name, or press **Add to arsenal** under any photo in Dossiers. The button changes to **I own it**; press it again to remove the Beyblade.
+- **Add**: tap the search box and pick from the list (type to narrow it), or press **Add to arsenal** under any photo in Dossiers. The button changes to **I own it**; press it again to remove the Beyblade.
 - **Undo**: every change shows a message with an **Undo** button for a few seconds.
 - **Build a custom combo**: pick a blade, ratchet and bit (for Custom Line, a main blade, assist blade, optional second assist blade and lock chip). The stat totals update live; **Add to arsenal** saves the combo under its generated name, for example *PhoenixWing 9-60GF*.
 - **Back up or move your arsenal**: **Export JSON** writes your arsenal to a file and **Import JSON** merges a file into it. The format is the same as the Python command line's collection file, so it moves between the apps, the web app and the CLI. **Wipe arsenal** removes everything (Undo brings it back).
@@ -46,7 +46,7 @@ Every model in the database, by photo. Filter by name, type and line. Open a fil
 
 ## Keyboard and gestures
 
-- Arrow keys move through search matches, **Enter** picks, **Esc** closes a file.
+- In a search box, the down arrow opens the list, the arrow keys move through it, **Enter** picks and **Esc** closes it. **Esc** also closes a file.
 - The back button (browser or phone) closes a file or returns to the previous target.
 
 If the header says *Could not open the files*, the page was opened as a plain file instead of over HTTP; see [Troubleshooting and FAQ](Troubleshooting-and-FAQ.md).

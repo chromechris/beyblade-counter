@@ -178,7 +178,9 @@
   }
 
   // ---------------------------------------------------------------- search
-  function searchModels(text, pool, limit = 12) {
+  const byName = pool => [...pool].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+  function searchModels(text, pool) {
     const t = norm(text);
     if (!t) return [];
     const words = text.toLowerCase().split(/\s+/).map(norm).filter(Boolean);
@@ -196,10 +198,11 @@
       if (best) scored.push([best, m]);
     }
     scored.sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name));
-    return scored.slice(0, limit).map(x => x[1]);
+    return scored.map(x => x[1]);
   }
 
-  // Combobox: arrows move, Enter picks, Esc closes; announced to screen readers through ARIA.
+  // Combobox: a click opens the whole list A to Z, typing narrows it. Arrows move, Enter picks, Esc closes;
+  // announced to screen readers through ARIA.
   function attachSearch(input, drop, getPool, onPick) {
     let items = [], sel = -1;
     drop.setAttribute('role', 'listbox');
@@ -217,26 +220,37 @@
       });
     };
     const render = () => {
-      const q = input.value.trim();
       drop.innerHTML = items.length ? items.map((m, i) => `
         <div class="drop-item" role="option" id="${drop.id}-${i}" data-i="${i}">
           ${photo(m)}
           <div><div class="n">${nameOf(m)}</div><div class="s">${esc(subtitle(m))}</div></div>
           ${typeTag(m.type)}
         </div>`).join('') : '<div class="drop-empty">Nothing on file by that name. Try one word, such as “wizard”.</div>';
-      show(!!q);
-      if (q) mark();
+      show(true);
+      drop.scrollTop = 0;
+      input.removeAttribute('aria-activedescendant');
+      mark();
     };
+    // nothing is preselected in the full list, so a stray Enter cannot pick the first name
+    const open = () => {
+      const q = input.value.trim();
+      items = q ? searchModels(q, getPool()) : byName(getPool());
+      sel = q && items.length ? 0 : -1;
+      render();
+    };
+    const closed = () => drop.classList.contains('hidden');
     const pick = m => { input.value = ''; items = []; show(false); onPick(m); };
-    input.addEventListener('input', () => { items = searchModels(input.value, getPool()); sel = items.length ? 0 : -1; render(); });
-    input.addEventListener('focus', () => { if (items.length) show(true); });
+    input.addEventListener('input', open);
+    input.addEventListener('click', () => { if (closed()) open(); });
     input.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown' && items.length) { sel = Math.min(sel + 1, items.length - 1); mark(); e.preventDefault(); }
+      if (e.key === 'ArrowDown' && closed()) { open(); sel = items.length ? 0 : -1; mark(); e.preventDefault(); }
+      else if (e.key === 'ArrowDown' && items.length) { sel = Math.min(sel + 1, items.length - 1); mark(); e.preventDefault(); }
       else if (e.key === 'ArrowUp' && items.length) { sel = Math.max(sel - 1, 0); mark(); e.preventDefault(); }
-      else if (e.key === 'Enter') { if (items[sel]) pick(items[sel]); }
-      else if (e.key === 'Escape') show(false);
+      else if (e.key === 'Enter') { if (!closed() && items[sel]) pick(items[sel]); }
+      else if (e.key === 'Escape' || e.key === 'Tab') show(false);
     });
     drop.addEventListener('mousedown', e => e.preventDefault());   // keep the focus in the box
+    drop.addEventListener('touchmove', () => input.blur(), { passive: true });   // scrolling puts the phone keyboard away
     drop.addEventListener('click', e => { const it = e.target.closest('.drop-item'); if (it) pick(items[+it.dataset.i]); });
     document.addEventListener('click', e => { if (!drop.contains(e.target) && e.target !== input) show(false); });
   }
@@ -397,8 +411,7 @@
 
   function renderBrowse() {
     const q = $('#browseSearch').value, line = $('#browseLine').value;
-    let ms = q.trim() ? searchModels(q, DB.modelsList, 500)
-      : [...DB.modelsList].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    let ms = q.trim() ? searchModels(q, DB.modelsList) : byName(DB.modelsList);
     if (line) ms = ms.filter(m => (m.line || '') === line);
     if (state.browseType) ms = ms.filter(m => m.type === state.browseType);
     $('#browseCount').textContent = `${ms.length} ${ms.length === 1 ? 'file' : 'files'}`;

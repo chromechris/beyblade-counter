@@ -90,6 +90,8 @@ purpose; do not bring back glow, `//` separators, numbered badges or wide-tracke
 - Courier for names and numbers, Helvetica/Arial for everything people read. Device fonts only, nothing to download.
 - Plain words on controls; the theme lives in the materials, not in the labels.
 - The answer comes first: on phones a chosen target shrinks to a strip and the best counter is on the first screen.
+- Tapping a search box opens every model A to Z; typing narrows it. Focus alone (after "Change target") does not
+  open it, so the photo picks stay visible.
 - Add/remove/wipe are one tap with Undo, never a confirm box. Touch targets are at least 44 px.
 - Navigation state is `{tab, opp, doc, vs}` in `history`; `MainActivity` maps Android's back button onto it.
 - Motion is limited to the target's name being declassified and the stamp landing; off with reduced motion.
