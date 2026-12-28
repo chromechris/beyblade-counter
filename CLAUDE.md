@@ -1,15 +1,15 @@
 # Spintelligence: project guide for agents
 
 Read this first. It is the hand-off for anyone (human or agent) picking the project up cold.
-Last updated 2026-11-07.
+Last updated 2026-12-27.
 
 ## What this is
 
 Spintelligence is a **Beyblade X counter picker**: you name the opponent's Beyblade and it ranks every
 official model (or only the ones you own) by how well it counters that opponent, using nothing but the
 Attack / Defense / Stamina / Dash / Burst-Resistance / weight values Takara Tomy and Hasbro print on the
-parts. The UI is themed as a classified "field intelligence" console (subject files, threat profiles,
-assessment stamps, field notes). It is an **unofficial fan-made tool**: not affiliated with Takara Tomy,
+parts. The UI is themed as a paper Top Secret case file (manila folder with index tabs, typed
+sheets, clipped photo prints, rubber-stamped verdicts; see "Design" below). It is an **unofficial fan-made tool**: not affiliated with Takara Tomy,
 Hasbro or the Beyblade franchise; that notice must stay in the app footer, the About dialog, the README,
 the wiki, the store listing and the whitepaper.
 
@@ -81,6 +81,19 @@ tests/             pytest for engine + database
   on Windows ends with a harmless CocoaPods error; the SPM project is fine.
 - **Desktop**: `desktop.py` serves `web/` on 127.0.0.1 and opens a pywebview window; PyInstaller bundles it.
 
+## Design (since 1.1.0, 2026-12-27)
+
+The owner asked for "less AI, more top-secret", easy and immersive. The old dark neon console look is gone on
+purpose; do not bring back glow, `//` separators, numbered badges or wide-tracked capitals. Rules:
+
+- Ballpoint blue (`--pen`) means "you can press this". Stamps carry verdicts (plus one on the empty first sheet).
+- Courier for names and numbers, Helvetica/Arial for everything people read. Device fonts only, nothing to download.
+- Plain words on controls; the theme lives in the materials, not in the labels.
+- The answer comes first: on phones a chosen target shrinks to a strip and the best counter is on the first screen.
+- Add/remove/wipe are one tap with Undo, never a confirm box. Touch targets are at least 44 px.
+- Navigation state is `{tab, opp, doc, vs}` in `history`; `MainActivity` maps Android's back button onto it.
+- Motion is limited to the target's name being declassified and the stamp landing; off with reduced motion.
+
 ## Toolchain that is known to work on this PC
 
 JDK 21 at `C:\Program Files\Java\jdk-21` (Corretto 17 is too old, Android Studio's JDK 25 too new),
@@ -114,7 +127,8 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
   2026-11-11; store listing (text, Tools category, icon, feature graphic, 4 screenshots, contact email +
   website) saved as draft; internal testing release 1 (1.0.0) published to one tester. Still to do: the
   "App content" forms (answers in `store/play-listing.md`), trader status declaration (owner, due Feb 2027),
-  closed test with 12 testers for 14 days, then production. Next upload needs `versionCode` 2.
+  closed test with 12 testers for 14 days, then production. `versionCode` is already 2 (1.1.0) for the next upload;
+  the listing text and phone screenshots in the console still show the old design and must be replaced too.
 - Play automatic protection (on by default) requires `minSdkVersion` 24, set in `mobile/android/variables.gradle`.
 - GitHub wiki: owner clicks "Create the first page", then `python tools/publish_wiki.py`.
 - Optional: GitHub Release with the APK and exe attached; a LICENSE file; the 7 missing photos; code

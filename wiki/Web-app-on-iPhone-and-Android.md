@@ -7,7 +7,7 @@ The web app at **https://chromechris.github.io/beyblade-counter/** is the same S
 1. Open the URL in **Safari** (other browsers on iOS cannot install web apps).
 2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
 3. Open Spintelligence from the home screen. It runs full-screen with its own icon.
-4. Leave it open for a few seconds on first use. When the toast **"Offline cache secured: 369 photos saved on this device"** appears, everything is on the phone and the app works in airplane mode.
+4. Leave it open for a few seconds on first use. When the message **"Ready to use offline"** appears, everything is on the phone and the app works in airplane mode.
 
 ## Android (web version)
 

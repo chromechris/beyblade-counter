@@ -22,11 +22,11 @@
 
 ## Web app
 
-**No "Offline cache secured" toast.** The service worker only runs over HTTPS (or on `localhost`). Also give the first visit a few seconds online while the photos download.
+**No "Ready to use offline" message.** The service worker only runs over HTTPS (or on `localhost`). Also give the first visit a few seconds online while the photos download.
 
 **Safari lost my arsenal.** Safari can clear a site's data after a few weeks without use when the page is not installed on the home screen. Install it (Share, Add to Home Screen) and keep an export.
 
-**"Uplink failed" in the header.** The page was opened as a file instead of over HTTP. Run `python serve.py` or use the hosted URL.
+**"Could not open the files" in the header.** The page was opened as a file instead of over HTTP. Run `python serve.py` or use the hosted URL.
 
 ## Data
 
@@ -42,6 +42,6 @@
 
 **Why does a Balance type never get a type bonus?** Balance is neutral on the official triangle, so its edge is always 0; it wins or loses on the stat paths alone.
 
-**A part shows "partly estimated".** Its stats have not been published; the app uses the average of similar parts and says so.
+**A part is marked "estimated".** Its stats have not been published; the app uses the average of similar parts and says so.
 
 **A Beyblade is missing.** The database follows the Beyblade Wiki's part and product pages. Rebuild it with `python tools/build_database.py` after the wiki is updated, or add a custom combo from its parts in *My arsenal*.

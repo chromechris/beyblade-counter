@@ -84,35 +84,36 @@ try {
   await send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await send('Page.enable');
   await send('Page.navigate', { url: base });
-  await js(`new Promise(r => { const t = setInterval(() => { if (/subject files/.test(document.querySelector('#tagline')?.textContent || '')) { clearInterval(t); r(); } }, 100); })`);
+  await js(`new Promise(r => { const t = setInterval(() => { if (/\\d+ files/.test(document.querySelector('#tagline')?.textContent || '')) { clearInterval(t); r(); } }, 100); })`);
 
   // helpers inside the page: search a box and pick the first hit, as a user would
   await js(`window.__pick = (inputSel, text) => new Promise(r => {
       const i = document.querySelector(inputSel); i.focus(); i.value = text;
       i.dispatchEvent(new Event('input', { bubbles: true }));
       setTimeout(() => { const d = i.parentElement.querySelector('.drop-item');
-        d.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); setTimeout(r, 300); }, 200); });
+        d.click(); setTimeout(r, 300); }, 200); });
     window.__tab = name => document.querySelector('.tab[data-tab="' + name + '"]').click();
     window.__top = () => window.scrollTo(0, 0);
     window.__to = (sel, off = 0) => { const e = document.querySelector(sel); window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - off); };`);
 
-  // 1. Target analysis: the subject file
+  // 1. A target and its best counter
   await js(`__pick('#oppSearch', 'DranBuster 1-60A').then(() => __top())`);
-  await shot('01-target-analysis.png');
-  // 2. Recommended assets with the assessment
-  await js(`__to('.results-col h2', 150)`);
-  await shot('02-recommended-assets.png');
+  await shot('01-find-a-counter.png');
+  // 2. The head-to-head file of that counter
+  await js(`document.querySelector('.best [data-vs]').click()`);
+  await shot('02-head-to-head.png');
+  await js(`(history.back(), new Promise(r => setTimeout(r, 300)))`);
   // 3. My arsenal with a few owned models
   for (const m of ['WizardRod 5-70DB', 'PhoenixWing 9-60GF', 'KnightShield 3-80N', 'HellsScythe 4-60T']) {
     await js(`(__tab('collection'), __pick('#colSearch', ${JSON.stringify(m)}))`);
   }
-  await js(`__top()`);
+  await js(`(document.querySelector('#toast').classList.add('hidden'), __top())`);
   await shot('03-my-arsenal.png');
   // 4. Dossiers list
   await js(`(__tab('browse'), __top())`);
   await shot('04-dossiers.png');
   // 5. One full dossier
-  await js(`(document.querySelector('#browseSearch').value = 'WizardRod 5-70DB', document.querySelector('#browseSearch').dispatchEvent(new Event('input')), document.querySelector('#browseCards .card').click())`);
+  await js(`(document.querySelector('#browseSearch').value = 'WizardRod 5-70DB', document.querySelector('#browseSearch').dispatchEvent(new Event('input')), document.querySelector('#browseCards [data-detail]').click())`);
   await shot('05-dossier-detail.png');
 } finally {
   try { ws?.close(); } catch { /* ignore */ }

@@ -3,9 +3,9 @@
 *Beyblade X counter intelligence.* Spintelligence studies the Beyblade you are
 about to face and tells you which model is the most effective counter, using
 only the official published part stats. It also keeps your own arsenal and
-picks the best bey *you own* for any target. The UI is styled as a classified
-field-intelligence console: subject files, threat profiles, assessment stamps
-and field notes - because the way to beat an opponent is to study it first.
+picks the best bey *you own* for any target. The UI is styled as a Top Secret
+case file: a manila folder with index tabs, typed sheets, clipped photo prints
+and rubber-stamped verdicts - because the way to beat an opponent is to study it first.
 
 Live web app (installable on iPhone / Android, works offline):
 **https://chromechris.github.io/beyblade-counter/**
@@ -35,16 +35,16 @@ python serve.py
 
 This opens `http://localhost:8792/web/` in your browser:
 
-* **01 Target analysis** - type the target's Beyblade (Takara Tomy or Hasbro
-  name), get its subject file (photo, threat profile) and the ranked
-  counter-assets, each with an assessment ring, a verdict stamp and the field
-  notes behind the pick. Switch the pool to *My arsenal* to rank only the
-  Beyblades you own; filter by line (BX / UX / CX / Hasbro) or type.
-* **02 My arsenal** - log official models by name, or assemble a custom combo
+* **Find a counter** - type the target's name (Takara Tomy or Hasbro) or code,
+  or tap its photo. The best counter comes first, with a score, a stamped
+  verdict, the plan, the danger and a head-to-head comparison; the rest follow
+  as a ranked list. Switch to *Only mine* to rank only the Beyblades you own;
+  filter by type or line (BX / UX / CX / Hasbro).
+* **My arsenal** - log official models by name, or assemble a custom combo
   (Blade + Ratchet + Bit, or a Custom Line main blade + assist blade + lock
   chip) with live stat totals. Export / import it as JSON (same format as the
   CLI collection file).
-* **03 Dossiers** - every model with photos; open any file for its components,
+* **Dossiers** - every model with photos; open any file for its components,
   each part's published numbers, aliases and release info.
 
 The arsenal is kept in the browser's local storage. Photos live in

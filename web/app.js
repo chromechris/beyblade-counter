@@ -5,7 +5,10 @@
 
   const DATA_URLS = ['data/beyblade_x.json', '../beycounter/data/beyblade_x.json'];
   const LS_KEY = 'beycounter.collection';
-  const VERSION = '1.0.0';
+  const RECENT_KEY = 'spintelligence.recent';
+  const QUICK = ['DranSword 3-60F', 'DranBuster 1-60A', 'WizardRod 5-70DB', 'PhoenixWing 9-60GF', 'KnightShield 3-80N', 'HellsScythe 4-60T',
+    'CobaltDragoon 2-60C', 'SharkEdge 3-60LF', 'UnicornSting 5-60GP', 'HellsChain 5-60HT', 'WizardArrow 4-80B', 'CobaltDrake 4-60F'];
+  const VERSION = '1.1.0';
   const SLOT_ORDER = ['blade', 'lock_chip', 'main_blade', 'assist_blade', 'assist_blade_2', 'ratchet', 'bit'];
   const BEATS = { Attack: 'Stamina', Stamina: 'Defense', Defense: 'Attack' };
   const K = { KO_SCALE: 25, BURST_SCALE: 30, SPIN_SCALE: 20, DASH_WEIGHT: 0.25, WEIGHT_PER_GRAM: 2.0, TYPE_BONUS: 1.1, MARGIN_GAIN: 3.0 };
@@ -19,12 +22,11 @@
   const norm = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const sig = x => 1 / (1 + Math.exp(-x));
   const localImage = n => n ? n.replace(/[^A-Za-z0-9._-]/g, '_') : null;
-  const fileCode = m => m.product_code || (m.custom ? 'CUSTOM' : (m.line || 'N/A'));
   const lineOf = m => m.line || 'Hasbro';
 
   let DB = null;
   let collection = loadCollection();
-  const state = { opponent: null, pool: 'all', line: '', type: '', top: 8 };
+  const state = { opponent: null, pool: 'all', line: '', type: '', shown: 8, browseType: '' };
 
   // ------------------------------------------------------------------ data
   function buildDb(data) {
@@ -111,29 +113,29 @@
     const off = pressure(ct, ot), thr = pressure(ot, ct);
     const adv = typeAdvantage(cand.type, opp.type);
     const score = Math.round(1000 * sig(K.MARGIN_GAIN * (off.combined - thr.combined) + K.TYPE_BONUS * adv)) / 10;
-    const r = { candidate: cand, opponent: opp, ct, ot, off, thr, adv, score, verdict: verdictOf(score) };
-    r.explain = explain(r);
-    return r;
+    return { candidate: cand, opponent: opp, ct, ot, off, thr, adv, score, verdict: verdictOf(score) };
   }
 
-  const pct = x => `${Math.round(x * 100)}%`;
+  // The reasons behind a score in plain words: [label, sentence].
   const f0 = x => Math.round(x).toString();
-  function explain(r) {
-    const { ct: c, ot: o, candidate: cm, opponent: om } = r;
-    const notes = [];
-    if (r.adv > 0) notes.push(`Type advantage: ${cm.type} beats ${om.type} (official type triangle).`);
-    else if (r.adv < 0) notes.push(`Type liability: ${om.type} beats ${cm.type} (official type triangle).`);
-    else notes.push(`Neutral typing: ${cm.type} vs ${om.type}.`);
-    const p = r.off.bestPath;
-    if (p === 'knock-out') notes.push(`Attack vector: knock-out - attack ${f0(c.attack)} (+dash ${f0(c.dash)}) vs their defense ${f0(o.defense)}, ${c.weight_g.toFixed(1)} g vs ${o.weight_g.toFixed(1)} g (${pct(r.off.ko)} pressure).`);
-    else if (p === 'burst') notes.push(`Attack vector: burst - attack ${f0(c.attack)} vs their burst resistance ${f0(o.burst_resistance)} (${pct(r.off.burst)} pressure).`);
-    else notes.push(`Attack vector: spin finish - stamina ${f0(c.stamina)} vs their ${f0(o.stamina)} (${pct(r.off.spin)} pressure).`);
-    const t = r.thr.bestPath;
-    if (t === 'knock-out') notes.push(`Threat: knock-out - their attack ${f0(o.attack)} vs your defense ${f0(c.defense)} (${pct(r.thr.ko)}).`);
-    else if (t === 'burst') notes.push(`Threat: burst - their attack ${f0(o.attack)} vs your burst resistance ${f0(c.burst_resistance)} (${pct(r.thr.burst)}).`);
-    else notes.push(`Threat: outspin - their stamina ${f0(o.stamina)} vs your ${f0(c.stamina)} (${pct(r.thr.spin)}).`);
-    if (c.estimated || o.estimated) notes.push('Some component stats are unpublished and were estimated from type averages.');
-    return notes;
+  const pct = x => `${Math.round(x * 100)}%`;
+  function reasons(r) {
+    const { ct: c, ot: o, candidate: cm, opponent: om, off, thr } = r;
+    const win = {
+      'knock-out': () => `Knock it out: ${f0(c.attack)} attack and ${f0(c.dash)} dash against ${f0(o.defense)} defense (${pct(off.ko)} pressure).`,
+      'burst': () => `Burst it: ${f0(c.attack)} attack against ${f0(o.burst_resistance)} burst resistance (${pct(off.burst)} pressure).`,
+      'spin finish': () => `Outspin it: ${f0(c.stamina)} stamina against ${f0(o.stamina)} (${pct(off.spin)} pressure).`,
+    };
+    const lose = {
+      'knock-out': () => `Getting knocked out: its ${f0(o.attack)} attack against your ${f0(c.defense)} defense (${pct(thr.ko)}).`,
+      'burst': () => `Getting burst: its ${f0(o.attack)} attack against your ${f0(c.burst_resistance)} burst resistance (${pct(thr.burst)}).`,
+      'spin finish': () => `Being outspun: its ${f0(o.stamina)} stamina against your ${f0(c.stamina)} (${pct(thr.spin)}).`,
+    };
+    return [
+      ['Best plan', win[off.bestPath]()],
+      ['Watch for', lose[thr.bestPath]()],
+      ['Type', r.adv > 0 ? `${cm.type} beats ${om.type}.` : r.adv < 0 ? `${om.type} beats ${cm.type}, so you start behind.` : `${cm.type} against ${om.type}: no advantage either way.`],
+    ];
   }
 
   function rank(opp, pool, top) {
@@ -160,6 +162,9 @@
       .map(e => e.model ? DB.models.get(e.model) : (e.custom ? { ...e.custom, custom: true } : null))
       .filter(Boolean);
   }
+  // the last targets, newest first
+  function loadRecent() { try { const a = JSON.parse(localStorage.getItem(RECENT_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function saveRecent(id) { try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...loadRecent().filter(x => x !== id)].slice(0, 6))); } catch (e) { /* private mode */ } }
   const inCollection = id => collectionModels().some(m => m.id === id);
   function addToCollection(m) {
     if (inCollection(m.id)) return false;
@@ -194,36 +199,46 @@
     return scored.slice(0, limit).map(x => x[1]);
   }
 
+  // Combobox: arrows move, Enter picks, Esc closes; announced to screen readers through ARIA.
   function attachSearch(input, drop, getPool, onPick) {
     let items = [], sel = -1;
-    const render = () => {
-      if (!items.length) {
-        drop.innerHTML = input.value.trim() ? '<div class="drop-empty">No match. Try part of the name, e.g. "wizard".</div>' : '';
-        drop.classList.toggle('hidden', !input.value.trim());
-        return;
-      }
-      drop.innerHTML = items.map((m, i) => `
-        <div class="drop-item ${i === sel ? 'sel' : ''}" data-i="${i}">
-          <img src="${modelImage(m)}" alt="" loading="lazy" onerror="this.src='${PLACEHOLDER}'">
-          <div><div class="n">${esc(m.name)}</div><div class="s">${esc(subtitle(m))}</div></div>
-          <span class="type-badge ${m.type.toLowerCase()}" style="margin-left:auto">${m.type}</span>
-        </div>`).join('');
-      drop.classList.remove('hidden');
+    drop.setAttribute('role', 'listbox');
+    for (const [k, v] of Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-controls': drop.id, 'aria-expanded': 'false' })) input.setAttribute(k, v);
+    const show = on => {
+      drop.classList.toggle('hidden', !on);
+      input.setAttribute('aria-expanded', String(on));
+      if (!on) input.removeAttribute('aria-activedescendant');
     };
-    const pick = m => { onPick(m); input.value = ''; items = []; drop.classList.add('hidden'); };
+    const mark = () => {
+      $$('.drop-item', drop).forEach((el, i) => {
+        el.classList.toggle('sel', i === sel);
+        el.setAttribute('aria-selected', String(i === sel));
+        if (i === sel) { input.setAttribute('aria-activedescendant', el.id); el.scrollIntoView({ block: 'nearest' }); }
+      });
+    };
+    const render = () => {
+      const q = input.value.trim();
+      drop.innerHTML = items.length ? items.map((m, i) => `
+        <div class="drop-item" role="option" id="${drop.id}-${i}" data-i="${i}">
+          ${photo(m)}
+          <div><div class="n">${nameOf(m)}</div><div class="s">${esc(subtitle(m))}</div></div>
+          ${typeTag(m.type)}
+        </div>`).join('') : '<div class="drop-empty">Nothing on file by that name. Try one word, such as “wizard”.</div>';
+      show(!!q);
+      if (q) mark();
+    };
+    const pick = m => { input.value = ''; items = []; show(false); onPick(m); };
     input.addEventListener('input', () => { items = searchModels(input.value, getPool()); sel = items.length ? 0 : -1; render(); });
-    input.addEventListener('focus', () => { if (items.length) drop.classList.remove('hidden'); });
+    input.addEventListener('focus', () => { if (items.length) show(true); });
     input.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, items.length - 1); render(); e.preventDefault(); }
-      else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); render(); e.preventDefault(); }
+      if (e.key === 'ArrowDown' && items.length) { sel = Math.min(sel + 1, items.length - 1); mark(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp' && items.length) { sel = Math.max(sel - 1, 0); mark(); e.preventDefault(); }
       else if (e.key === 'Enter') { if (items[sel]) pick(items[sel]); }
-      else if (e.key === 'Escape') { drop.classList.add('hidden'); }
+      else if (e.key === 'Escape') show(false);
     });
-    drop.addEventListener('mousedown', e => {
-      const it = e.target.closest('.drop-item');
-      if (it) { e.preventDefault(); pick(items[+it.dataset.i]); }
-    });
-    document.addEventListener('click', e => { if (!drop.contains(e.target) && e.target !== input) drop.classList.add('hidden'); });
+    drop.addEventListener('mousedown', e => e.preventDefault());   // keep the focus in the box
+    drop.addEventListener('click', e => { const it = e.target.closest('.drop-item'); if (it) pick(items[+it.dataset.i]); });
+    document.addEventListener('click', e => { if (!drop.contains(e.target) && e.target !== input) show(false); });
   }
 
   // ------------------------------------------------------------- rendering
@@ -236,192 +251,299 @@
     return PLACEHOLDER;
   }
   function partImage(p) { return p.image ? 'img/parts/' + localImage(p.image) : PLACEHOLDER; }
+  const img = src => `<img src="${src}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER}'">`;
+  const photo = m => img(modelImage(m));
+  const print = (m, clip) => `<span class="print${clip ? ' clip' : ''}">${photo(m)}</span>`;
+  const typeTag = t => `<span class="type ${esc(String(t).toLowerCase())}">${esc(t)}</span>`;
+
+  // "WizardRod 5-70DB" may wrap between the blade and the part code, never inside the code
+  const nameOf = m => esc(m.name).split(' ').map(w => w.includes('-') ? `<span class="nb">${w}</span>` : w).join(' ');
 
   function subtitle(m) {
     const bits = [];
     if (m.hasbro_name && m.hasbro_name !== m.name) bits.push(m.hasbro_name);
     if (m.product_code) bits.push(m.product_code);
-    else if (m.custom) bits.push('custom combo');
-    return bits.join(' · ');
+    else if (m.custom) bits.push('Custom combo');
+    return bits.join(', ');
   }
 
-  function statBars(t, compact = false) {
-    const row = (lbl, key, val, max) => `
-      <span class="lbl">${lbl}</span>
-      <span class="bar ${key}"><i style="width:${Math.min(100, 100 * val / max)}%"></i></span>
-      <span class="val">${f0(val)}</span>`;
-    return `<div class="stats ${compact ? 'compact' : ''}">
-      ${row('Attack', 'attack', t.attack, DB.max.attack)}
-      ${row('Defense', 'defense', t.defense, DB.max.defense)}
-      ${row('Stamina', 'stamina', t.stamina, DB.max.stamina)}
-      ${row('Dash', 'dash', t.dash, DB.max.dash)}
-      ${row('Burst', 'burst', t.burst_resistance, DB.max.burst_resistance)}
-    </div>
-    <div class="weight">${t.weight_g.toFixed(1)} g${t.estimated ? ' <span class="est">· partly estimated</span>' : ''}</div>`;
+  const STATS = [['Attack', 'attack'], ['Defense', 'defense'], ['Stamina', 'stamina'], ['Dash', 'dash'], ['Burst resist', 'burst_resistance']];
+  const EST_NOTE = '<p class="est">Some part stats were never published. Those are estimated from similar parts.</p>';
+
+  function statBars(t) {
+    return `<div class="stats">${STATS.map(([label, key]) => `
+      <span>${label}</span>
+      <span class="bar"><i style="width:${Math.min(100, 100 * t[key] / DB.max[key])}%"></i></span>
+      <span class="val">${f0(t[key])}</span>`).join('')}
+      <span>Weight</span><span class="val weight">${t.weight_g.toFixed(1)} g</span></div>${t.estimated ? EST_NOTE : ''}`;
   }
 
-  const ringColor = v => ({ 'strong counter': 'var(--good)', 'favourable': 'var(--ok)', 'even': 'var(--even)', 'unfavourable': 'var(--poor)', 'bad matchup': 'var(--bad)' }[v]);
+  // Target and counter back to back on one scale; the higher number of each pair is inked in.
+  function versus(r) {
+    const cell = (v, max, flip) => {
+      const val = `<span class="val">${v}</span>`, bar = `<span class="bar"><i style="width:${Math.min(100, 100 * parseFloat(v) / max)}%"></i></span>`;
+      return `<div class="cell">${flip ? bar + val : val + bar}</div>`;
+    };
+    const row = (label, o, c, max) => `<tr><td class="${parseFloat(o) >= parseFloat(c) ? 'up' : ''}">${cell(o, max, true)}</td><th scope="row">${label}</th><td class="${parseFloat(c) >= parseFloat(o) ? 'up' : ''}">${cell(c, max, false)}</td></tr>`;
+    return `<table class="versus"><caption>Head to head</caption>
+      <thead><tr><th scope="col">${nameOf(r.opponent)}</th><td></td><th scope="col">${nameOf(r.candidate)}</th></tr></thead><tbody>
+      ${STATS.map(([label, k]) => row(label, f0(r.ot[k]), f0(r.ct[k]), DB.max[k])).join('')}
+      ${row('Weight (g)', r.ot.weight_g.toFixed(1), r.ct.weight_g.toFixed(1), 70)}
+      </tbody></table>`;
+  }
 
-  function modelCard(m, opts = {}) {
-    const t = totals(m);
-    const kind = opts.result ? 'Asset' : m.custom ? 'Custom asset' : 'File';
-    return `
-      <article class="card" data-id="${esc(m.id)}">
-        <div class="file"><span>${kind} // ${esc(lineOf(m))}</span><b>${esc(fileCode(m))}</b></div>
-        <div class="photo">
-          ${opts.rank ? `<div class="rank">#${opts.rank}</div>` : ''}
-          ${opts.removable ? `<button class="remove" data-remove="${esc(m.id)}" title="Remove from arsenal">×</button>`
-            : (inCollection(m.id) ? '<span class="owned">In arsenal</span>' : '')}
-          <img class="thumb" src="${modelImage(m)}" alt="" loading="lazy" onerror="this.src='${PLACEHOLDER}'">
-        </div>
-        <div class="body">
-          <div class="name">${esc(m.name)}</div>
-          <div class="sub">${esc(subtitle(m))}</div>
-          <div><span class="type-badge ${m.type.toLowerCase()}">${m.type}</span></div>
-          ${opts.result ? `
-            <div class="scorebox" style="--c:${ringColor(opts.result.verdict)}">
-              <div class="ring" style="--p:${opts.result.score}"><span>${Math.round(opts.result.score)}</span></div>
-              <div class="verdict"><span class="stamp">${opts.result.verdict}</span><small>assessment / 100</small></div>
-            </div>
-            <ul class="why">${opts.result.explain.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`
-          : statBars(t, true)}
-        </div>
+  const inkOf = v => ({ 'strong counter': 'var(--good)', 'favourable': 'var(--ok)', 'even': 'var(--even)', 'unfavourable': 'var(--poor)', 'bad matchup': 'var(--bad)' }[v]);
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const verdictBlock = r => `<div class="verdict" style="--c:${inkOf(r.verdict)}">
+      <span class="score">${Math.round(r.score)}<small>/100</small></span><span class="stamp">${r.verdict}</span></div>`;
+  const whyBlock = r => `<dl class="why">${reasons(r).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  const ownButton = m => {
+    const on = inCollection(m.id);
+    return `<button class="own${on ? ' on' : ''}" data-own="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(m.name)} in my arsenal">${on ? 'I own it' : 'Add to arsenal'}</button>`;
+  };
+
+  function modelCard(m) {
+    return `<article class="card">
+        <button class="pick-btn" data-detail="${esc(m.id)}">${print(m)}<span class="n">${nameOf(m)}</span></button>
+        <div class="s">${typeTag(m.type)}<span>${esc(m.product_code || (m.custom ? 'Custom' : lineOf(m)))}</span></div>
+        ${ownButton(m)}
       </article>`;
   }
 
+  // --------------------------------------------------------- find a counter
   function renderOpponent() {
-    const box = $('#oppCard');
     const m = state.opponent;
-    if (!m) { box.className = 'opp-card empty'; box.innerHTML = '<p><b>Awaiting target.</b> Search for the Beyblade you are facing, or open its file under <b>Dossiers</b>.</p>'; return; }
+    $('#finder').classList.toggle('has-target', !!m);
+    $('#resultsCol').hidden = !m;
+    if (!m) { $('#oppCard').innerHTML = ''; renderPicks(); return; }
     const t = totals(m);
-    box.className = 'opp-card';
-    box.innerHTML = `
-      <div class="file"><span>Subject file // ${esc(lineOf(m))}</span><b>${esc(fileCode(m))}</b></div>
-      <div class="photo"><img class="hero" src="${modelImage(m)}" alt="" onerror="this.src='${PLACEHOLDER}'"><span class="cls">Classified</span></div>
-      <div class="body">
-        <div class="name">${esc(m.name)}</div>
-        <div class="sub">${esc(subtitle(m))}</div>
-        <div style="margin-top:6px"><span class="type-badge ${m.type.toLowerCase()}">${m.type}</span></div>
-        <div class="label">Threat profile</div>
+    const beatenBy = Object.keys(BEATS).find(k => BEATS[k] === m.type);
+    $('#oppCard').innerHTML = `<div class="target">
+        ${print(m, true)}
+        <div>
+          <h2 class="name" id="targetName" tabindex="-1">${nameOf(m)}</h2>
+          <div class="facts">${typeTag(m.type)}<span class="s">${esc(subtitle(m))}</span></div>
+          <p class="weak">${beatenBy ? `Weak to ${beatenBy} types.` : 'Balance: no type weakness.'}</p>
+        </div>
         ${statBars(t)}
-        <div class="modal-actions">
-          <button class="btn" data-detail="${esc(m.id)}">Full dossier</button>
-          <button class="btn" id="oppClear">New target</button>
+        <div class="actions">
+          <button class="btn" data-detail="${esc(m.id)}">Open its file</button>
+          <button class="btn" id="oppClear">Change target</button>
         </div>
       </div>`;
+  }
+
+  // Nobody should need to know a name: offer the last targets, a few well-known models and the photo index.
+  function renderPicks() {
+    const recent = loadRecent().map(findModel).filter(Boolean);
+    const quick = QUICK.map(id => DB.models.get(id)).filter(m => m && !recent.includes(m)).slice(0, Math.max(3, 6 - recent.length));
+    const thumb = (m, note) => `<button class="pick-btn" data-opponent="${esc(m.id)}">${print(m)}<span class="n">${nameOf(m)}</span>${note ? `<span class="s">${note}</span>` : ''}</button>`;
+    $('#oppPicks').innerHTML = `
+      <h3>Or tap one of these</h3>
+      <div class="picks">${recent.map(m => thumb(m, 'Recent')).join('')}${quick.map(m => thumb(m)).join('')}</div>
+      <h3>Don’t know its name?</h3>
+      <button class="btn" data-goto="browse">Find it by photo</button>`;
   }
 
   function renderResults() {
     const box = $('#results');
-    if (!state.opponent) { box.innerHTML = '<p class="hint">Identify a target first.</p>'; return; }
-    let pool = state.pool === 'mine' ? collectionModels() : DB.modelsList;
-    if (state.pool === 'mine' && !pool.length) {
-      box.innerHTML = '<p class="hint">Your arsenal is empty. Log the Beyblades you own under <b>My arsenal</b>.</p>';
+    if (!state.opponent) { box.innerHTML = ''; return; }
+    const mine = state.pool === 'mine';
+    let pool = mine ? collectionModels() : DB.modelsList;
+    if (mine && !pool.length) {
+      box.innerHTML = '<div class="note"><p>You have not added any Beyblades yet.</p><button class="btn primary" data-goto="collection">Add the ones you own</button></div>';
       return;
     }
     if (state.line) pool = pool.filter(m => (m.line || '') === state.line);
     if (state.type) pool = pool.filter(m => m.type === state.type);
-    const ranked = rank(state.opponent, pool, state.pool === 'mine' ? 0 : state.top);
-    box.innerHTML = ranked.length ? ranked.map((r, i) => modelCard(r.candidate, { rank: i + 1, result: r })).join('')
-      : '<p class="hint">Nothing on file matches these filters.</p>';
+    const ranked = rank(state.opponent, pool, 0);
+    if (!ranked.length) {
+      box.innerHTML = '<div class="note"><p>Nothing on file matches these filters.</p><button class="btn" id="resetFilters">Clear filters</button></div>';
+      return;
+    }
+    const [top, ...rest] = ranked;
+    const shown = rest.slice(0, state.shown - 1);
+    box.innerHTML = `
+      <article class="best">
+        ${print(top.candidate, true)}
+        <div>
+          <p class="muted">${top.score >= 55 ? 'Use this one' : 'Closest you have, but it is not an advantage'}</p>
+          <h3 class="name" style="margin:4px 0 0">${nameOf(top.candidate)}</h3>
+          <div class="facts">${typeTag(top.candidate.type)}<span class="s">${esc(subtitle(top.candidate))}</span></div>
+          ${verdictBlock(top)}
+        </div>
+        <div class="rest" style="grid-column:1/-1">
+          ${whyBlock(top)}
+          <div class="actions"><button class="btn primary" data-detail="${esc(top.candidate.id)}" data-vs="1">Compare head to head</button>${top.candidate.custom ? '' : ownButton(top.candidate)}</div>
+        </div>
+      </article>
+      ${shown.length ? `<h3>Also works</h3><ol class="rows" start="2">${shown.map((r, i) => `
+        <li class="row"><button class="open" data-detail="${esc(r.candidate.id)}" data-vs="1" style="--c:${inkOf(r.verdict)}">
+          <span class="rank">${i + 2}</span>${photo(r.candidate)}
+          <span><span class="n">${nameOf(r.candidate)}</span><span class="s">${typeTag(r.candidate.type)}${inCollection(r.candidate.id) && !mine ? '<span>You own it</span>' : ''}</span></span>
+          <span class="res"><b>${Math.round(r.score)}</b><span>${cap(r.verdict)}</span></span></button></li>`).join('')}</ol>` : ''}
+      ${rest.length > shown.length ? `<button class="btn wide" id="moreBtn">Show more (${rest.length - shown.length} left)</button>` : ''}`;
+    const also = $('#results > h3');
+    if (also && shown[0].score < 55) also.textContent = 'The others';
   }
 
+  // ---------------------------------------------------- arsenal, dossiers
   function renderCollection() {
     const ms = collectionModels();
-    $('#colCards').innerHTML = ms.length ? ms.map(m => modelCard(m, { removable: true })).join('')
-      : '<p class="hint">No assets on file. Use the search box above to log the Beyblades you own, or assemble a custom combo below.</p>';
+    $('#colCards').innerHTML = ms.length ? ms.map(modelCard).join('')
+      : '<div class="note"><p>Your arsenal is empty. Search above, or tick off the ones you own from their photos.</p><button class="btn" data-goto="browse">Browse by photo</button></div>';
     $('#colCount').textContent = ms.length;
   }
 
   function renderBrowse() {
-    const q = $('#browseSearch').value, line = $('#browseLine').value, type = $('#browseType').value;
+    const q = $('#browseSearch').value, line = $('#browseLine').value;
     let ms = q.trim() ? searchModels(q, DB.modelsList, 500)
       : [...DB.modelsList].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     if (line) ms = ms.filter(m => (m.line || '') === line);
-    if (type) ms = ms.filter(m => m.type === type);
-    $('#browseCount').textContent = `${ms.length} files`;
-    $('#browseCards').innerHTML = ms.map(m => modelCard(m)).join('');
+    if (state.browseType) ms = ms.filter(m => m.type === state.browseType);
+    $('#browseCount').textContent = `${ms.length} ${ms.length === 1 ? 'file' : 'files'}`;
+    $('#browseCards').innerHTML = ms.map(modelCard).join('') || '<div class="note"><p>Nothing on file matches. Try one word of the name, or another type.</p></div>';
   }
 
-  function showModel(m) {
+  // ------------------------------------------------------------- one file
+  function fileHtml(m, vs) {
     const t = totals(m);
     const parts = SLOT_ORDER.filter(s => m.parts[s]).map(s => DB.parts.get(m.parts[s])).filter(Boolean);
-    const partLine = p => {
-      const s = partStats(p);
-      if (p.classification === 'Lock Chip') return `${p.weight_g != null ? p.weight_g + ' g' : ''}`;
-      const core = `atk ${f0(s.a)} · def ${f0(s.d)} · sta ${f0(s.s)}`;
-      const bit = p.classification === 'Bit' ? ` · dash ${f0(s.da)} · burst ${f0(s.b)}` : '';
-      return `${core}${bit} · ${s.w.toFixed(1)} g${s.est ? ' (estimated)' : ''}`;
+    const r = vs && state.opponent && state.opponent.id !== m.id ? evaluate(m, state.opponent) : null;
+    const partRow = p => {
+      const s = partStats(p), bit = p.classification === 'Bit', lock = p.classification === 'Lock Chip';
+      const hide = s.est && !lock ? '<span class="redacted"></span>' : '';
+      const v = x => lock ? '' : f0(x);
+      return `<tr><th scope="row"><span>${img(partImage(p))}<span>${esc(p.name)}<br><span class="s">${esc(p.classification)}${hide ? ` <span class="est">${hide}estimated</span>` : ''}</span></span></span></th>
+        <td>${v(s.a)}</td><td>${v(s.d)}</td><td>${v(s.s)}</td><td>${bit ? f0(s.da) : ''}</td><td>${bit ? f0(s.b) : ''}</td><td>${s.w.toFixed(1)}</td></tr>`;
     };
-    $('#modalBody').innerHTML = `
-      <div class="modal-head"><span>Dossier // ${esc(lineOf(m))}</span><span>${esc(fileCode(m))} · ${esc(m.type)}</span></div>
-      <div class="modal-inner">
+    const record = [m.hasbro_name && m.hasbro_name !== m.name ? `Sold by Hasbro as ${m.hasbro_name}` : '', m.system, m.spin, m.release_jp ? `Released in Japan ${m.release_jp}` : ''].filter(Boolean).join('. ');
+    return `
+      <p class="marking">Top secret</p>
+      <h2 id="modalTitle" tabindex="-1">${nameOf(m)}</h2>
+      <div class="facts">${typeTag(m.type)}<span class="s">${esc(m.product_code || lineOf(m))}</span></div>
       <div class="detail">
-        <div class="photo"><img class="hero" src="${modelImage(m)}" alt="" onerror="this.src='${PLACEHOLDER}'"></div>
-        <div>
-          <div class="name">${esc(m.name)}</div>
-          <div class="meta">${esc([m.hasbro_name && m.hasbro_name !== m.name ? 'Hasbro: ' + m.hasbro_name : '', m.product_code, m.system, m.spin, m.release_jp ? 'JP release ' + m.release_jp : ''].filter(Boolean).join(' · '))}</div>
-          <span class="type-badge ${m.type.toLowerCase()}">${m.type}</span>
-          ${m.aliases && m.aliases.length ? `<div class="meta">Also known as: ${esc(m.aliases.join(', '))}</div>` : ''}
-          ${statBars(t)}
-          <div class="label">Components</div>
-          <div class="parts">
-            ${parts.map(p => `<div class="part"><img src="${partImage(p)}" alt="" onerror="this.src='${PLACEHOLDER}'">
-              <div><div class="pn">${esc(p.classification)}: ${esc(p.name)}${p.type ? ` <span class="type-badge ${p.type.toLowerCase()}">${p.type}</span>` : ''}</div>
-              <div class="ps">${esc(partLine(p))}</div></div></div>`).join('')}
-          </div>
-          <div class="modal-actions">
-            <button class="btn primary" data-opponent="${esc(m.id)}">Set as target</button>
-            ${inCollection(m.id) ? `<button class="btn danger" data-remove="${esc(m.id)}">Remove from arsenal</button>`
-                                 : `<button class="btn" data-add="${esc(m.id)}">Add to arsenal</button>`}
+        ${print(m, true)}
+        <div>${r ? `<p class="muted">Against ${esc(r.opponent.name)}</p>${verdictBlock(r)}${whyBlock(r)}` : statBars(t)}
+          <div class="actions">
+            ${state.opponent && state.opponent.id === m.id ? '' : `<button class="btn${r ? '' : ' primary'}" data-opponent="${esc(m.id)}">${r ? 'What beats this one?' : 'Find what beats it'}</button>`}
+            ${ownButton(m)}
           </div>
         </div>
       </div>
-      </div>`;
-    $('#modal').classList.remove('hidden');
-    $('#modal').dataset.id = m.id;
+      ${r ? versus(r) + (r.ct.estimated || r.ot.estimated ? EST_NOTE : '') : ''}
+      <h3>Parts</h3>
+      <table class="parts"><thead><tr><th scope="col">Part</th><th scope="col">Atk</th><th scope="col">Def</th><th scope="col">Sta</th><th scope="col">Dash</th><th scope="col">Burst</th><th scope="col">g</th></tr></thead>
+        <tbody>${parts.map(partRow).join('')}</tbody>
+        <tfoot><tr><th scope="row">Total</th><td>${f0(t.attack)}</td><td>${f0(t.defense)}</td><td>${f0(t.stamina)}</td><td>${f0(t.dash)}</td><td>${f0(t.burst_resistance)}</td><td>${t.weight_g.toFixed(1)}</td></tr></tfoot></table>
+      ${record || (m.aliases && m.aliases.length) ? `<h3>On record</h3>
+      <p class="record">${esc(record)}${record ? '.' : ''}</p>
+      ${m.aliases && m.aliases.length ? `<p class="record">Also known as ${esc(m.aliases.join(', '))}.</p>` : ''}` : ''}`;
   }
 
-  function showAbout() {
-    $('#modalBody').innerHTML = `
-      <div class="modal-head"><span>About // Spintelligence</span><span>v${VERSION}</span></div>
-      <div class="modal-inner about">
-        <div class="name">Spintelligence</div>
-        <p class="meta">Beyblade X counter intelligence &middot; unofficial fan-made tool</p>
+  function aboutHtml() {
+    return `
+      <p class="marking public">Unclassified</p>
+      <div class="about">
+        <h2 id="modalTitle" tabindex="-1">Spintelligence</h2>
+        <p class="muted">Version ${VERSION}. Unofficial fan-made Beyblade X counter picker.</p>
+        <h3>What the score means</h3>
+        <p>It compares the published stats of both Beyblades in the three ways a battle ends (knock-out, burst, spin finish) and adds the official type triangle: Attack beats Stamina, Stamina beats Defense, Defense beats Attack. 70 and up is a strong counter, around 50 is even. It is not a win percentage, and launch skill, stadium and wear are not counted.</p>
         <h3>Not affiliated</h3>
         <p>Spintelligence is an independent fan project. It is not affiliated with, endorsed by or sponsored by Takara Tomy, Hasbro or the Beyblade franchise. Beyblade and Beyblade X are trademarks of their respective owners. Product names and photos appear only to identify the parts.</p>
         <h3>Data and licences</h3>
-        <p>Part and product stats as published by Takara Tomy / Hasbro and transcribed by the <a href="https://beyblade.fandom.com" target="_blank" rel="noopener">Beyblade Wiki</a> (CC BY-SA 3.0): ${DB ? DB.modelsList.length : 0} models, ${DB ? DB.partsList.length : 0} parts. Assessments compare published numbers only.</p>
+        <p>Part and product stats as published by Takara Tomy / Hasbro and transcribed by the <a href="https://beyblade.fandom.com" target="_blank" rel="noopener">Beyblade Wiki</a> (CC BY-SA 3.0): ${DB ? DB.modelsList.length : 0} models, ${DB ? DB.partsList.length : 0} parts.</p>
         <h3>Privacy</h3>
         <p>No account, no tracking, no server. Your arsenal stays on this device. <a href="privacy.html">Read the privacy policy.</a></p>
         <h3>Source</h3>
         <p><a href="https://github.com/chromechris/beyblade-counter" target="_blank" rel="noopener">github.com/chromechris/beyblade-counter</a></p>
       </div>`;
-    $('#modal').classList.remove('hidden');
   }
 
   function findModel(id) { return DB.models.get(id) || collectionModels().find(m => m.id === id) || null; }
 
-  let toastTimer = null;
-  function toast(msg) {
-    const t = $('#toast');
-    t.textContent = msg; t.classList.remove('hidden');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2200);
+  let toastTimer = null, undoFn = null;
+  function toast(msg, undo) {
+    const t = $('#toast'), b = $('button', t), dlg = $('#modal');
+    (dlg.open ? dlg : document.body).append(t);   // an open file covers the page, so the message goes on top of it
+    $('span', t).textContent = msg;
+    undoFn = undo || null;
+    b.classList.toggle('hidden', !undo);
+    t.classList.remove('hidden');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), undo ? 7000 : 3000);
   }
 
-  function setOpponent(m) {
-    state.opponent = m;
-    renderOpponent(); renderResults();
-    switchTab('finder');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  // ------------------------------------------------------------ navigation
+  // Where you are is {tab, opp, doc, vs}. Every step is a history entry, so the browser's and the
+  // phone's back button close a file or return to the previous target instead of leaving the app.
+  let here = { tab: 'finder', opp: null, doc: null, vs: false };
+  const scrollOf = {};
+
+  function go(change) {
+    const next = { ...here, ...change };
+    if (JSON.stringify(next) === JSON.stringify(here)) return;
+    history.pushState(next, '');
+    show(next);
   }
 
-  function switchTab(name) {
-    $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-    $$('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
-    if (name === 'collection') renderCollection();
-    if (name === 'browse') renderBrowse();
-    if (name === 'finder') { renderOpponent(); renderResults(); }
+  function show(next) {
+    const prev = here;
+    here = next;
+    const newTarget = next.opp !== prev.opp;
+    if (newTarget) {
+      state.opponent = next.opp ? findModel(next.opp) : null;
+      state.shown = 8;
+      if (state.opponent) saveRecent(state.opponent.id);
+      renderOpponent(); renderResults();
+      const f = $('#finder');
+      f.classList.remove('filed'); void f.offsetWidth; f.classList.toggle('filed', !!state.opponent);
+    }
+    if (next.tab !== prev.tab) {
+      scrollOf[prev.tab] = window.scrollY;
+      $$('.tab').forEach(b => { const on = b.dataset.tab === next.tab; b.classList.toggle('active', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+      $$('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + next.tab));
+      if (next.tab === 'collection') renderCollection();
+      if (next.tab === 'browse') renderBrowse();
+      if (next.tab === 'finder') { if (!state.opponent) renderPicks(); renderResults(); }
+      window.scrollTo(0, newTarget ? 0 : scrollOf[next.tab] || 0);
+    } else if (newTarget) window.scrollTo(0, 0);
+    const dlg = $('#modal');
+    if (next.doc !== prev.doc || next.vs !== prev.vs) {
+      const m = next.doc && next.doc !== 'about' ? findModel(next.doc) : null;
+      if (m || next.doc === 'about') {
+        $('#modalBody').innerHTML = m ? fileHtml(m, next.vs) : aboutHtml();
+        if (!dlg.open) dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', '');
+        dlg.scrollTop = 0;
+        $('#modalTitle').focus({ preventScroll: true });
+      } else if (dlg.open) {
+        document.body.append($('#toast'));
+        dlg.close ? dlg.close() : dlg.removeAttribute('open');
+      }
+    }
+    if (newTarget && !next.doc && state.opponent) $('#targetName').focus({ preventScroll: true });
+  }
+
+  const setOpponent = m => go({ tab: 'finder', opp: m.id, doc: null, vs: false });
+  const closeFile = () => { if (here.doc) history.back(); };
+
+  // Adding and removing are one tap and can be undone, so nothing asks "are you sure?"
+  function refreshOwned() {
+    $('#colCount').textContent = collection.entries.length;
+    $$('[data-own]').forEach(b => { const m = findModel(b.dataset.own); if (m) b.outerHTML = ownButton(m); });
+  }
+  function changeCollection(fn, msg) {
+    const before = [...collection.entries];
+    fn(); saveCollection();
+    const focusId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.own : null;
+    const refresh = () => {
+      if (here.tab === 'collection') renderCollection();
+      refreshOwned();
+      if (here.tab === 'finder' && state.opponent && state.pool === 'mine') renderResults();
+      const b = focusId && $$('[data-own]').find(x => x.dataset.own === focusId && x.offsetParent);
+      if (b) b.focus({ preventScroll: true });
+    };
+    refresh();
+    toast(msg, () => { collection.entries = before; saveCollection(); refresh(); });
   }
 
   // ------------------------------------------------------- custom builder
@@ -477,7 +599,7 @@
     const m = makeCustom();
     if (!m) { $('#cbPreview').innerHTML = ''; return; }
     const t = totals(m);
-    $('#cbPreview').innerHTML = `<div class="name" style="font-weight:800">${esc(m.name)} <span class="type-badge ${m.type.toLowerCase()}">${m.type}</span></div>${statBars(t)}`;
+    $('#cbPreview').innerHTML = `<div class="n">${nameOf(m)}</div><div class="facts">${typeTag(m.type)}</div>${statBars(t)}`;
   }
 
   // --------------------------------------------------------- import/export
@@ -499,7 +621,7 @@
           else if (e.custom && e.custom.id && !inCollection(e.custom.id)) { collection.entries.push({ custom: e.custom }); added++; }
         }
         saveCollection(); renderCollection();
-        toast(`Imported ${added} asset${added === 1 ? '' : 's'}.`);
+        toast(`Added ${added} Beyblade${added === 1 ? '' : 's'} from the file.`);
       } catch (err) { toast('That file is not an arsenal export.'); }
     };
     rd.readAsText(file);
@@ -523,7 +645,7 @@
     if (!('serviceWorker' in navigator) || !secure || window.Capacitor) return;
     navigator.serviceWorker.addEventListener('message', e => {
       const m = e.data || {};
-      if (m.type === 'precache-done' && m.added) toast(`Offline cache secured: ${m.added} photos saved on this device.`);
+      if (m.type === 'precache-done' && m.added) toast('Ready to use offline.');
     });
     navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
       if (!reg.active || !DB) return;
@@ -537,66 +659,81 @@
   async function init() {
     DB = buildDb(await loadData());
     setupOffline();
-    $('#tagline').innerHTML = `<span class="dot"></span>online · ${DB.modelsList.length} subject files · ${DB.partsList.length} component records · source: Takara Tomy / Hasbro`;
+    $('#tagline').textContent = `${DB.modelsList.length} files`;
     $('#colCount').textContent = collection.entries.length;
-
-    $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) switchTab(b.dataset.tab); });
 
     attachSearch($('#oppSearch'), $('#oppDrop'), () => DB.modelsList, setOpponent);
     attachSearch($('#colSearch'), $('#colDrop'), () => DB.modelsList, m => {
-      toast(addToCollection(m) ? `Asset logged: ${m.name}` : `${m.name} is already in your arsenal`);
-      renderCollection();
+      if (inCollection(m.id)) toast(`${m.name} is already in your arsenal`);
+      else changeCollection(() => addToCollection(m), `Added ${m.name}`);
     });
 
-    $('#poolSeg').addEventListener('click', e => {
+    const segment = (sel, attr, fn) => $(sel).addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
-      state.pool = b.dataset.pool;
-      $$('#poolSeg button').forEach(x => x.classList.toggle('active', x === b));
-      renderResults();
+      $$(`${sel} button`).forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      fn(b.dataset[attr]);
     });
+    segment('#poolSeg', 'pool', v => { state.pool = v; state.shown = 8; renderResults(); });
+    segment('#browseType', 'type', v => { state.browseType = v; renderBrowse(); });
     $('#lineFilter').addEventListener('change', e => { state.line = e.target.value; renderResults(); });
     $('#typeFilter').addEventListener('change', e => { state.type = e.target.value; renderResults(); });
-    $('#topN').addEventListener('change', e => { state.top = +e.target.value; renderResults(); });
+    ['browseSearch', 'browseLine'].forEach(id => $('#' + id).addEventListener('input', renderBrowse));
 
-    ['browseSearch', 'browseLine', 'browseType'].forEach(id => $('#' + id).addEventListener('input', renderBrowse));
-
-    // one delegated click handler for cards and buttons everywhere
+    // one delegated click handler for every button that carries data
     document.addEventListener('click', e => {
-      const rm = e.target.closest('[data-remove]');
-      if (rm) { e.stopPropagation(); const m = findModel(rm.dataset.remove); removeFromCollection(rm.dataset.remove); toast(`Asset removed: ${m ? m.name : ''}`); renderCollection(); renderResults(); $('#modal').classList.add('hidden'); return; }
-      const add = e.target.closest('[data-add]');
-      if (add) { const m = findModel(add.dataset.add); if (m) { addToCollection(m); toast(`Asset logged: ${m.name}`); showModel(m); renderCollection(); } return; }
-      const opp = e.target.closest('[data-opponent]');
-      if (opp) { const m = findModel(opp.dataset.opponent); $('#modal').classList.add('hidden'); if (m) setOpponent(m); return; }
-      const det = e.target.closest('[data-detail]');
-      if (det) { const m = findModel(det.dataset.detail); if (m) showModel(m); return; }
-      if (e.target.id === 'oppClear') { state.opponent = null; renderOpponent(); renderResults(); $('#oppSearch').focus(); return; }
-      const card = e.target.closest('.card');
-      if (card) { const m = findModel(card.dataset.id); if (m) showModel(m); }
+      const b = e.target.closest('button');
+      if (!b) return;
+      const d = b.dataset;
+      if (d.tab || d.goto) go({ tab: d.tab || d.goto });
+      else if (d.own) {
+        const m = findModel(d.own);
+        if (!m) return;
+        if (inCollection(m.id)) changeCollection(() => removeFromCollection(m.id), `Removed ${m.name}`);
+        else changeCollection(() => addToCollection(m), `Added ${m.name}`);
+      }
+      else if (d.opponent) { const m = findModel(d.opponent); if (m) setOpponent(m); }
+      else if (d.detail) go({ doc: d.detail, vs: !!d.vs });
+      else if (b.id === 'oppClear') { go({ opp: null }); $('#oppSearch').focus(); }
+      else if (b.id === 'moreBtn') {
+        const from = state.shown;
+        state.shown += 15; renderResults();
+        const next = $$('#results .open')[from - 1];
+        if (next) next.focus({ preventScroll: true });
+      }
+      else if (b.id === 'resetFilters') { state.line = state.type = ''; $('#lineFilter').value = $('#typeFilter').value = ''; renderResults(); }
     });
-    $('#modalClose').addEventListener('click', () => $('#modal').classList.add('hidden'));
-    $('#aboutBtn').addEventListener('click', showAbout);
-    $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').classList.add('hidden'); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#modal').classList.add('hidden'); });
+    $('#aboutBtn').addEventListener('click', () => go({ doc: 'about', vs: false }));
+    $('#modalClose').addEventListener('click', closeFile);
+    $('#modal').addEventListener('cancel', e => { e.preventDefault(); closeFile(); });
+    $('#modal').addEventListener('click', e => {   // a click on the backdrop lands on the dialog, outside its box
+      if (e.target.id !== 'modal') return;
+      const r = e.target.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeFile();
+    });
+    $('#toast button').addEventListener('click', () => { const f = undoFn; $('#toast').classList.add('hidden'); if (f) f(); });
+    window.addEventListener('popstate', e => show(e.state || { tab: 'finder', opp: null, doc: null, vs: false }));
 
     fillBuilder();
     $('#cbAdd').addEventListener('click', () => {
       const m = makeCustom();
-      if (!m) { toast('Pick a blade, ratchet and bit (and an assist blade for Custom Line).'); return; }
-      toast(addToCollection(m) ? `Custom asset logged: ${m.name}` : `${m.name} is already in your arsenal`);
-      renderCollection();
+      if (!m) { toast('Pick a blade, ratchet and bit, plus an assist blade for Custom Line.'); return; }
+      if (inCollection(m.id)) toast(`${m.name} is already in your arsenal`);
+      else changeCollection(() => addToCollection(m), `Added ${m.name}`);
     });
     $('#exportBtn').addEventListener('click', exportCollection);
+    $('#importLabel').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#importFile').click(); } });
     $('#importFile').addEventListener('change', e => { if (e.target.files[0]) importCollection(e.target.files[0]); e.target.value = ''; });
     $('#clearBtn').addEventListener('click', () => {
-      if (collection.entries.length && confirm('Wipe every asset from your arsenal?')) { collection.entries = []; saveCollection(); renderCollection(); renderResults(); }
+      if (collection.entries.length) changeCollection(() => { collection.entries = []; }, 'Arsenal wiped');
+      else toast('Your arsenal is already empty.');
     });
 
-    renderOpponent(); renderResults(); renderCollection();
+    history.replaceState(here, '');
+    renderOpponent(); renderCollection();
   }
 
   init().catch(err => {
-    $('#tagline').textContent = 'Uplink failed: could not load the database. Serve the project folder over HTTP (python serve.py) rather than opening the file directly.';
+    $('#tagline').textContent = 'Could not open the files. Run python serve.py instead of opening this page directly.';
     console.error(err);
   });
 })();

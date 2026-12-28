@@ -32,10 +32,10 @@ Unofficial Beyblade X counter picker. Study the target, pick the counter.
 Spintelligence studies the Beyblade X you are about to face and tells you which model is the most effective counter, using only the stat numbers printed on each part. Log the Beyblades you own and it picks the best counter from your own arsenal.
 
 HOW IT WORKS
-• 01 Target analysis: search any Beyblade X by its Takara Tomy or Hasbro name, product code or part of the name. Its subject file shows the photo, type and threat profile (Attack, Defense, Stamina, Dash, Burst Resistance, weight).
-• Recommended assets: every known model ranked against the target, with an assessment score, a verdict stamp (strong counter, favourable, even, unfavourable, bad matchup) and field notes that explain the number: type advantage, your best attack vector and the opponent's main threat.
-• 02 My arsenal: add the models you own or assemble a custom combo (blade, ratchet, bit, or Custom Line main blade, assist blades and lock chip) with live stat totals. Switch the finder to "My arsenal" to see the best counter you actually have. Export and import your arsenal as a file.
-• 03 Dossiers: 248 official models and 260 parts across the BX, UX and CX lines and Hasbro releases, each with its published numbers, aliases and release information.
+• Find a counter: search any Beyblade X by its Takara Tomy or Hasbro name, product code or part of the name, or find it by photo. You see its type, its stats and what it is weak to.
+• The best counter comes first, with a score, a stamped verdict (strong counter, favourable, even, unfavourable, bad matchup), your best plan, what to watch for and a head-to-head comparison. Every other model follows, ranked.
+• My arsenal: add the models you own with one tap, or build a custom combo (blade, ratchet, bit, or Custom Line main blade, assist blades and lock chip) with live stat totals. Choose "Only mine" to see the best counter you actually have. Export and import your arsenal as a file.
+• Dossiers: 248 official models and 260 parts across the BX, UX and CX lines and Hasbro releases, each with its published numbers, aliases and release information.
 
 THE MODEL
 Stat totals follow the official stat sheet. For every candidate the app scores the three ways a battle ends (knock-out, burst, spin finish) in both directions, adds the official type triangle (Attack beats Stamina, Stamina beats Defense, Defense beats Attack) and reports a 0–100 assessment. It compares published numbers only; launch skill, stadium and part wear are not in the file.

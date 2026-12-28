@@ -25,7 +25,7 @@ macOS runner (no Mac needed). Screenshots: `node tools/make_ios_screenshots.mjs`
 GitHub -> Actions -> "iOS build" -> Run workflow.
 - `upload` off: compile check for the Simulator (no secrets needed).
 - `upload` on: signed build uploaded to App Store Connect. The build number is the workflow run number;
-  the version is `MARKETING_VERSION` (1.0.0) in `mobile/ios/App/App.xcodeproj/project.pbxproj`.
+  the version is `MARKETING_VERSION` (1.1.0) in `mobile/ios/App/App.xcodeproj/project.pbxproj`.
   After 5-30 minutes it shows under TestFlight; add yourself as an internal tester and install it with
   the TestFlight app on the iPhone.
 
@@ -73,7 +73,7 @@ network calls except loading the bundled pages; the arsenal stays in local stora
 
 ```
 Spintelligence is an unofficial, free fan tool for the Beyblade X spinning-top game. It needs no account and works fully offline: the database of official part stats and the product photos are bundled in the app.
-How to try it: on "Target analysis" type a name such as "Dran Buster" and pick it; the app ranks every model by how well it counters that target and explains each score. "My arsenal" lets you log the tops you own (or assemble a custom combo) so the ranking can use only those. "Dossiers" lists every model with its stats.
+How to try it: on "Find a counter" type a name such as "Dran Buster" and pick it (or tap one of the photos); the app ranks every model by how well it counters that target and explains each score. "My arsenal" lets you log the tops you own (or assemble a custom combo) so the ranking can use only those. "Dossiers" lists every model with its stats.
 Product names and photos are used only to identify the parts; the app states on its About screen, footer and in this listing that it is not affiliated with Takara Tomy, Hasbro or the Beyblade franchise.
 ```
 

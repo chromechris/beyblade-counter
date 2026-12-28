@@ -24,4 +24,4 @@
 - 248 official models and 260 parts across the BX, UX and CX lines plus Hasbro releases. Stats as published by Takara Tomy / Hasbro, transcribed by the [Beyblade Wiki](https://beyblade.fandom.com) (CC BY-SA).
 - Works offline on every platform. Nothing leaves the device: no server, no account, no telemetry.
 - The same scoring model runs in the app and in the Python command line.
-- Version 1.0, October 2026. Source code: https://github.com/chromechris/beyblade-counter
+- Version 1.1, December 2026. Source code: https://github.com/chromechris/beyblade-counter

@@ -14,7 +14,7 @@
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
         <!-- dark bands behind the status / navigation bars (Android 15 edge-to-edge margins), light icons on them -->
-        <item name="android:windowBackground">#070a0f</item>
+        <item name="android:windowBackground">#262b29</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>
