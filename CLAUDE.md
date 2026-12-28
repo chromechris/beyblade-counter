@@ -19,7 +19,7 @@ One web core (`web/`, plain HTML/CSS/JS, no build step) is shipped four ways:
 | --- | --- | --- | --- |
 | Web app / PWA | https://chromechris.github.io/beyblade-counter/ | push to `main` -> `.github/workflows/pages.yml` publishes `web/` | live, installable, offline after first visit |
 | Android debug APK | `dist/Spintelligence-debug.apk` | `cd mobile && npm run android` (= `python tools/build_android.py`) | verified on an Android 15 emulator offline |
-| Android Play bundle | `dist/Spintelligence-release.aab` (+ signed `.apk`) | `npm run android:release` (= `build_android.py --release`) | version 1 live on the internal testing track (2026-11-11); see Open items |
+| Android Play bundle | `dist/Spintelligence-release.aab` (+ signed `.apk`) | `npm run android:release` (= `build_android.py --release`) | 2 (1.1.0) live on the internal testing track (2026-12-28); see Open items |
 | Windows exe | `dist/Spintelligence.exe` | `python tools/build_desktop.py` (PyInstaller + pywebview/WebView2) | built |
 | Python engine + CLI | `beycounter/` | `python -m beycounter ...`, tests `python -m pytest` (9) | same model as the web app |
 | iOS app | `mobile/ios/` (Capacitor, SPM, iPhone only) | GitHub Actions `.github/workflows/ios.yml` on macOS (manual run; `upload` = TestFlight) | project + workflow added 2026-11-12; not yet built in the cloud; iPhone uses the PWA until then |
@@ -128,8 +128,8 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
   website) saved as draft; internal testing release 1 (1.0.0) published to one tester. Still to do: the
   "App content" forms (answers in `store/play-listing.md`), trader status declaration (owner, due Feb 2027),
   closed test with 12 testers for 14 days, then production. On 2026-12-28 the listing draft got the 1.1.0
-  text, feature graphic and 6 screenshots, and internal release draft "2 (1.1.0)" got its notes; it still needs
-  the bundle (owner drags in `dist/Spintelligence-release.aab`) and the owner's OK before it is published.
+  text, feature graphic and 6 screenshots, and release 2 (1.1.0) was published to the internal
+  testers. Bump `versionCode` to 3 for the next upload; the owner adds the bundle by hand (over 10 MB).
   The app icon still has the old green reticle design.
 - Play automatic protection (on by default) requires `minSdkVersion` 24, set in `mobile/android/variables.gradle`.
 - GitHub wiki: owner clicks "Create the first page", then `python tools/publish_wiki.py`.
