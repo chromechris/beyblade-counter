@@ -144,8 +144,8 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
   "App content" forms (answers in `store/play-listing.md`), trader status declaration (owner, due Feb 2027),
   closed test with 12 testers for 14 days, then production. On 2026-12-28 the listing draft got the 1.1.0
   text, feature graphic and 6 screenshots, and releases 2 (1.1.0) and 3 (1.1.1: find it by photo, search lists on
-  tap, new icon) were published to the internal testers. The listing draft in Play does not have the photo text of
-  `store/play-listing.md` yet. The owner adds each bundle by hand (over 10 MB); the next one needs `versionCode` 4.
+  tap, new icon) were published to the internal testers. The listing draft matches
+  `store/play-listing.md` (1.1.1 text and icon). The owner adds each bundle by hand (over 10 MB); the next one needs `versionCode` 4.
 - Play automatic protection (on by default) requires `minSdkVersion` 24, set in `mobile/android/variables.gradle`.
 - GitHub wiki: owner clicks "Create the first page", then `python tools/publish_wiki.py`.
 - Optional: GitHub Release with the APK and exe attached; a LICENSE file; the 7 missing photos; code
