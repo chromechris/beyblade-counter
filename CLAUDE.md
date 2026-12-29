@@ -126,6 +126,8 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
 
 ## Gotchas already paid for
 
+- `sw.js` must fetch the shell with `cache: 'no-cache'` (and precache with `'reload'`), and `serve.py` sends
+  `Cache-Control: no-cache`: without both, the owner's Chrome kept showing the October design on localhost.
 - `mobile/android/local.properties` must use forward slashes; a raw `C:\Users\...` path dies in the Java
   properties parser with "The filename, directory name, or volume label syntax is incorrect".
 - This PC sets `NoDefaultCurrentDirectoryInExePath=1`: call `gradlew.bat` by full path.

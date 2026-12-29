@@ -1,14 +1,14 @@
 /* Service worker: makes the app installable and usable offline.
  * Bump SHELL_VERSION whenever index.html / app.js / style.css / the database change.
  * Photos are immutable, so they live in their own cache that survives shell updates. */
-const SHELL_VERSION = 'spintelligence-shell-v9';
+const SHELL_VERSION = 'spintelligence-shell-v10';
 const IMG_CACHE = 'beycounter-img-v1';
 const SHELL = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './data/beyblade_x.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.png', './privacy.html',
   './matcher/matcher.js', './matcher/model.bin', './matcher/engine-simd.wasm', './matcher/engine.wasm'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL_VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL_VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -33,8 +33,9 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  // app shell + data: network first, fall back to the cache when offline
-  e.respondWith(fetch(req).then(res => {
+  // app shell + data: network first, fall back to the cache when offline. 'no-cache' asks the server
+  // whether the browser's own stored copy is still current; without it an old version can stick for weeks.
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
     if (res.ok) caches.open(SHELL_VERSION).then(c => c.put(req, res.clone()));
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./index.html'))));
