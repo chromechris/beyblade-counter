@@ -19,7 +19,7 @@ One web core (`web/`, plain HTML/CSS/JS, no build step) is shipped four ways:
 | --- | --- | --- | --- |
 | Web app / PWA | https://chromechris.github.io/beyblade-counter/ | push to `main` -> `.github/workflows/pages.yml` publishes `web/` | live, installable, offline after first visit |
 | Android debug APK | `dist/Spintelligence-debug.apk` | `cd mobile && npm run android` (= `python tools/build_android.py`) | verified on an Android 15 emulator offline |
-| Android Play bundle | `dist/Spintelligence-release.aab` (+ signed `.apk`) | `npm run android:release` (= `build_android.py --release`) | 3 (1.1.1) live on the internal testing track (2026-12-28); see Open items |
+| Android Play bundle | `dist/Spintelligence-release.aab` (+ signed `.apk`) | `npm run android:release` (= `build_android.py --release`) | 4 (1.2.0) live on the internal testing track (2026-12-28); see Open items |
 | Windows exe | `dist/Spintelligence.exe` | `python tools/build_desktop.py` (PyInstaller + pywebview/WebView2) | built |
 | Python engine + CLI | `beycounter/` | `python -m beycounter ...`, tests `python -m pytest` (9) | same model as the web app |
 | iOS app | `mobile/ios/` (Capacitor, SPM, iPhone only) | GitHub Actions `.github/workflows/ios.yml` on macOS (manual run; `upload` = TestFlight) | project + workflow added 2026-11-12; not yet built in the cloud; iPhone uses the PWA until then |
@@ -152,9 +152,9 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
   "App content" forms (answers in `store/play-listing.md`), trader status declaration (owner, due Feb 2027),
   closed test with 12 testers for 14 days, then production. On 2026-12-28 the listing draft got the 1.1.0
   text, feature graphic and 6 screenshots, and releases 2 (1.1.0) and 3 (1.1.1: find it by photo, search lists on
-  tap, new icon) were published to the internal testers. The listing draft matches
-  `store/play-listing.md` (1.1.1 text and icon). The owner adds each bundle by hand (over 10 MB); the next one is 1.2.0,
-  `versionCode` 4: live on the web since 2026-12-28, bundle built, draft release 4 waits in the Console for the owner's upload; the listing draft still has the 1.1.1 text.
+  tap, new icon) were published to the internal testers, followed by 4 (1.2.0: Battle plan, own Beyblades first). The listing draft matches
+  `store/play-listing.md` (1.2.0 text and 7 screenshots). The owner adds each bundle by hand (over 10 MB); the next one needs
+  `versionCode` 5.
 - Play automatic protection (on by default) requires `minSdkVersion` 24, set in `mobile/android/variables.gradle`.
 - GitHub wiki: owner clicks "Create the first page", then `python tools/publish_wiki.py`.
 - Optional: GitHub Release with the APK and exe attached; a LICENSE file; the 7 missing photos; code
