@@ -14,6 +14,10 @@ ROOT = Path(__file__).resolve().parent
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):  # always ask for the newest files, so an edit shows on the next load
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def log_message(self, fmt, *args):  # keep the console clean
         if "404" in (args[1] if len(args) > 1 else ""):
             super().log_message(fmt, *args)
