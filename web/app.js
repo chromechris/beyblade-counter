@@ -291,7 +291,8 @@
       if (!has) { input.value = ''; items = []; show(false); onPick(m); return; }
       onPick(m);
       $$('.drop-item', drop).forEach((el, i) => el.setAttribute('aria-checked', String(has(items[i]))));
-      input.select();                // the next name replaces this one
+      // the next name replaces this one; select() also focuses, which would bring back a keyboard scrolled away
+      if (document.activeElement === input) input.select();
     };
     input.addEventListener('input', open);
     input.addEventListener('click', () => { if (closed()) open(); });
