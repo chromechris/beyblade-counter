@@ -126,6 +126,7 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
 
 ## Gotchas already paid for
 
+- `input.select()` also focuses the box and reopens the phone keyboard; only call it while the box has the focus.
 - `sw.js` must fetch the shell with `cache: 'no-cache'` (and precache with `'reload'`), and `serve.py` sends
   `Cache-Control: no-cache`: without both, the owner's Chrome kept showing the October design on localhost.
 - `mobile/android/local.properties` must use forward slashes; a raw `C:\Users\...` path dies in the Java
@@ -154,9 +155,10 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
   "App content" forms (answers in `store/play-listing.md`), trader status declaration (owner, due Feb 2027),
   closed test with 12 testers for 14 days, then production. On 2026-12-28 the listing draft got the 1.1.0
   text, feature graphic and 6 screenshots, and releases 2 (1.1.0) and 3 (1.1.1: find it by photo, search lists on
-  tap, new icon) were published to the internal testers, followed by 4 (1.2.0: Battle plan, own Beyblades first). The listing draft matches
+  tap, new icon) were published to the internal testers, followed by 4 (1.2.0: Battle plan, own Beyblades first). 1.2.1 (`versionCode` 5: ticking no
+  longer reopens the phone keyboard) is built and drafted, waiting for the owner's upload. The listing draft matches
   `store/play-listing.md` (1.2.0 text and 7 screenshots). The owner adds each bundle by hand (over 10 MB); the next one needs
-  `versionCode` 5.
+  `versionCode` 6.
 - Play automatic protection (on by default) requires `minSdkVersion` 24, set in `mobile/android/variables.gradle`.
 - GitHub wiki: owner clicks "Create the first page", then `python tools/publish_wiki.py`.
 - Optional: GitHub Release with the APK and exe attached; a LICENSE file; the 7 missing photos; code

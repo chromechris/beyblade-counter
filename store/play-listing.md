@@ -82,6 +82,14 @@ Spintelligence is an independent fan project. It is not affiliated with, endorse
 First release of Spintelligence: Beyblade X counter picker with 248 official models, offline database and photos, your own arsenal, custom combos, export/import. Unofficial fan-made tool.
 ```
 
+## Release notes (1.2.1)
+
+```
+<en-US>
+• Fixed: the keyboard no longer pops back up while you tick off Beyblades in the list
+</en-US>
+```
+
 ## Release notes (1.2.0)
 
 ```

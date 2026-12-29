@@ -1,6 +1,6 @@
 {
   "name": "beycounter-mobile",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Capacitor wrapper of Spintelligence, the Beyblade X counter picker (Android / iOS)",
   "scripts": {
