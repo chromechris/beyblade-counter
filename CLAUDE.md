@@ -101,13 +101,21 @@ purpose; do not bring back glow, `//` separators, numbered badges or wide-tracke
 - Courier for names and numbers, Helvetica/Arial for everything people read. Device fonts only, nothing to download.
 - Plain words on controls; the theme lives in the materials, not in the labels.
 - The answer comes first: on phones a chosen target shrinks to a strip and the best counter is on the first screen.
-- Tapping a search box opens every model A to Z; typing narrows it. Focus alone (after "Change target") does not
+- Tapping a search box opens every model A to Z; typing narrows it. Focus alone (after "Change") does not
   open it, so the photo picks stay visible.
 - Add/remove/wipe are one tap with Undo, never a confirm box. Touch targets are at least 44 px.
-- Navigation state is `{tab, opp, doc, vs}` in `history`; `MainActivity` maps Android's back button onto it.
+- Own first (since 1.2.0): once the arsenal has a Beyblade in it, answers come from the arsenal; one line names
+  something better that is not owned. `state.pool` null means "decide from the arsenal".
+- **Battle plan** tab (`plan` in `app.js`, saved as `spintelligence.plan`): `pickTeam()` tries every trio of up to 40
+  owned candidates and keeps the one with the highest mean of best scores; by default no blade, ratchet or bit twice.
+  Web app only, the Python engine has no planner.
+- Meant for quick visits before and during play, not for bookkeeping: no logs, streaks or feeds. Filters stay folded away.
+- Arsenal and rival lists are multi-tick and stay open until Done; update ticks in place, a re-render closes the list.
+- Navigation state is `{tab, opp, doc, vs}` in `history` (tabs: finder, plan, collection, browse); `MainActivity` maps Android's back button onto it.
 - The app icon is a folder with a clipped sheet showing our own drawing of a top (`tools/make_icons.py`, SVG in the
   script). Keep Takara Tomy / Hasbro artwork out of the icon; the photos inside the app stay.
-- Motion is limited to the target's name being declassified and the stamp landing; off with reduced motion.
+- Motion is limited to the tapped photo sliding into the file (view transition), the target's name being declassified
+  and the stamp landing with a short buzz (`VIBRATE` in the Android manifest); off with reduced motion.
 
 ## Toolchain that is known to work on this PC
 
@@ -145,7 +153,8 @@ with PyInstaller, pywebview, Pillow, pytest. `build_android.py` forces the JDK a
   closed test with 12 testers for 14 days, then production. On 2026-12-28 the listing draft got the 1.1.0
   text, feature graphic and 6 screenshots, and releases 2 (1.1.0) and 3 (1.1.1: find it by photo, search lists on
   tap, new icon) were published to the internal testers. The listing draft matches
-  `store/play-listing.md` (1.1.1 text and icon). The owner adds each bundle by hand (over 10 MB); the next one needs `versionCode` 4.
+  `store/play-listing.md` (1.1.1 text and icon). The owner adds each bundle by hand (over 10 MB); the next one is 1.2.0,
+  `versionCode` 4 (set in the repo; not yet built for release or uploaded, and the listing draft still has the 1.1.1 text).
 - Play automatic protection (on by default) requires `minSdkVersion` 24, set in `mobile/android/variables.gradle`.
 - GitHub wiki: owner clicks "Create the first page", then `python tools/publish_wiki.py`.
 - Optional: GitHub Release with the APK and exe attached; a LICENSE file; the 7 missing photos; code

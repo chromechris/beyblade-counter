@@ -35,11 +35,14 @@ python serve.py
 
 This opens `http://localhost:8792/web/` in your browser:
 
-* **Find a counter** - type the target's name (Takara Tomy or Hasbro) or code,
-  or tap its photo, or use *Find it by photo*. The best counter comes first, with a score, a stamped
+* **Counter** - type the target's name (Takara Tomy or Hasbro) or code,
+  or tap its photo, or use the *Photo* button. The best counter comes first, with a score, a stamped
   verdict, the plan, the danger and a head-to-head comparison; the rest follow
-  as a ranked list. Switch to *Only mine* to rank only the Beyblades you own;
-  filter by type or line (BX / UX / CX / Hasbro).
+  as a ranked list. Once you have added Beyblades to your arsenal, answers come
+  from those first; *Every model* ranks all of them, and *Filter* narrows by type
+  or line (BX / UX / CX / Hasbro).
+* **Battle plan** - which three of your Beyblades to bring, and which one to throw
+  at each rival you expect. By default no part is used twice (the 3-on-3 rule).
 * **Find it by photo** - take or choose a photo from straight above and the app
   suggests which blade it is, best match first. It runs on the device (no
   upload). The ratchet and bit are hidden from above, so you pick those.

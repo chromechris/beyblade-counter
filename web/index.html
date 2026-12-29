@@ -26,7 +26,10 @@
 <nav class="tabs" id="tabs" aria-label="Main">
   <button class="tab active" data-tab="finder" aria-current="page">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-    <span>Find a counter</span></button>
+    <span>Counter</span></button>
+  <button class="tab" data-tab="plan">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM9 2.500h6v3H9zM8.500 11l1.500 1.500L12.500 10M15 11.500h1.500M8.500 16l1.500 1.500 2.500-2.500M15 16.500h1.500"/></svg>
+    <span>Battle plan</span></button>
   <button class="tab" data-tab="collection">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM8 8V4h8v4M3 13h18"/></svg>
     <span>My arsenal</span> <span class="count" id="colCount">0</span></button>
@@ -37,7 +40,7 @@
 
 <main>
   <!-- ------------------------------------------------ Find a counter -->
-  <section id="tab-finder" class="tab-panel active" aria-label="Find a counter">
+  <section id="tab-finder" class="tab-panel active" aria-label="Counter">
     <div class="finder" id="finder">
       <div class="sheet opponent-col">
         <p class="marking">Top secret</p>
@@ -45,7 +48,8 @@
         <div class="ask" id="ask">
           <h2><label for="oppSearch">Who are you facing?</label></h2>
           <div class="search">
-            <input id="oppSearch" type="search" placeholder="Type a name, or scroll" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input id="oppSearch" type="search" placeholder="Name or code" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button class="btn snap" data-doc="photo" aria-label="Find it by photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Photo</button>
             <div id="oppDrop" class="dropdown hidden"></div>
           </div>
         </div>
@@ -58,9 +62,12 @@
         <h2 id="resultsTitle">Best counters</h2>
         <div class="controls">
           <div class="seg" id="poolSeg" role="group" aria-label="Pick from">
-            <button data-pool="all" class="active" aria-pressed="true">Every model</button>
-            <button data-pool="mine" aria-pressed="false">Only mine</button>
+            <button data-pool="mine" aria-pressed="false">My arsenal</button>
+            <button data-pool="all" aria-pressed="true">Every model</button>
           </div>
+          <button class="btn" id="filterBtn" aria-expanded="false" aria-controls="filters">Filter</button>
+        </div>
+        <div class="controls" id="filters" hidden>
           <select id="typeFilter" aria-label="Type">
             <option value="">Any type</option>
             <option>Attack</option><option>Defense</option><option>Stamina</option><option>Balance</option>
@@ -78,17 +85,37 @@
     </div>
   </section>
 
+  <!-- ------------------------------------------------ Battle plan -->
+  <section id="tab-plan" class="tab-panel" aria-label="Battle plan">
+    <div class="plan">
+      <div class="sheet">
+        <p class="marking">Top secret</p>
+        <div id="planTeam"></div>
+      </div>
+      <div class="sheet" id="planRivals">
+        <h2><label for="rivalSearch">Who might you face?</label></h2>
+        <p class="lead" id="rivalLead"></p>
+        <div class="search">
+          <input id="rivalSearch" type="search" placeholder="Name or code" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button class="btn snap" data-doc="photo" aria-label="Find it by photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Photo</button>
+          <div id="rivalDrop" class="dropdown hidden"></div>
+        </div>
+        <div id="planRows"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- ------------------------------------------------ My arsenal -->
   <section id="tab-collection" class="tab-panel" aria-label="My arsenal">
     <div class="sheet">
       <p class="marking">Top secret</p>
       <h2><label for="colSearch">What do you own?</label></h2>
-      <p class="lead">Add your Beyblades here, then choose <b>Only mine</b> when you look for a counter.</p>
+      <p class="lead" id="colLead">Tick them off once. From then on every answer is a Beyblade you can actually throw.</p>
       <div class="search">
-        <input id="colSearch" type="search" placeholder="Type a name, or scroll" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input id="colSearch" type="search" placeholder="Name or code" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="btn snap" data-doc="photo" aria-label="Find it by photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Photo</button>
         <div id="colDrop" class="dropdown hidden"></div>
       </div>
-      <div class="actions"><button class="btn" data-doc="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Find it by photo</button></div>
       <div id="colCards" class="cards"></div>
 
       <details class="fold" id="builder">

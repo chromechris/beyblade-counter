@@ -22,7 +22,7 @@ For a candidate **C** against the target **O**, the engine measures how much pre
 | Burst | C.attack − O.burst_resistance − 25 |
 | Spin finish | C.stamina − O.stamina |
 
-Each margin is divided by a scale (25 for knock-out, 30 for burst, 20 for spin) and passed through a logistic curve, giving a pressure between 0 and 1. The app shows these as percentages: "Outspin it: 63 stamina against 24 (88% pressure)".
+Each margin is divided by a scale (25 for knock-out, 30 for burst, 20 for spin) and passed through a logistic curve, giving a pressure between 0 and 1. The app shows the stats behind the strongest one: "Outspin it: your 63 stamina against its 24."
 
 A bey's **combined pressure** is mostly its best path, with a smaller share for the average of all three:
 

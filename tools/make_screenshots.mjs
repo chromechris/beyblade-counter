@@ -96,7 +96,7 @@ try {
       const i = document.querySelector(inputSel); i.focus(); i.value = text;
       i.dispatchEvent(new Event('input', { bubbles: true }));
       setTimeout(() => { const d = i.parentElement.querySelector('.drop-item');
-        d.click(); setTimeout(r, 300); }, 200); });
+        d.click(); i.parentElement.querySelector('.drop-foot button')?.click(); setTimeout(r, 300); }, 200); });
     window.__tab = name => document.querySelector('.tab[data-tab="' + name + '"]').click();
     window.__top = () => window.scrollTo(0, 0);
     window.__to = (sel, off = 0) => { const e = document.querySelector(sel); window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - off); };`);
@@ -116,6 +116,12 @@ try {
   }
   await js(`(document.querySelector('#toast').classList.add('hidden'), __top())`);
   await shot('03-my-arsenal.png');
+  // 6. The battle plan for three rivals
+  for (const m of ['DranBuster 1-60A', 'CobaltDragoon 2-60C', 'WizardArrow 4-80B']) {
+    await js(`(__tab('plan'), __pick('#rivalSearch', ${JSON.stringify(m)}))`);
+  }
+  await js(`__top()`);
+  await shot('06-battle-plan.png');
   // 4. Dossiers list
   await js(`(__tab('browse'), __top())`);
   await shot('04-dossiers.png');

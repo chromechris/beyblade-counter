@@ -34,9 +34,10 @@ Spintelligence studies the Beyblade X you are about to face and tells you which 
 
 HOW IT WORKS
 • Find a counter: search any Beyblade X by its Takara Tomy or Hasbro name, product code or part of the name. You see its type, its stats and what it is weak to.
+• Battle plan: the three of your own Beyblades to bring, and which one to throw at each rival you expect. It can follow the 3-on-3 rule that no part is used twice.
 • Find it by photo: don't know its name? Take a photo from above and the app suggests which blade it is. The photo is checked on your phone and never uploaded.
 • The best counter comes first, with a score, a stamped verdict (strong counter, favourable, even, unfavourable, bad matchup), your best plan, what to watch for and a head-to-head comparison. Every other model follows, ranked.
-• My arsenal: add the models you own with one tap, or build a custom combo (blade, ratchet, bit, or Custom Line main blade, assist blades and lock chip) with live stat totals. Choose "Only mine" to see the best counter you actually have. Export and import your arsenal as a file.
+• My arsenal: tick off the models you own, or build a custom combo (blade, ratchet, bit, or Custom Line main blade, assist blades and lock chip) with live stat totals. From then on the answer is a Beyblade you actually have. Export and import your arsenal as a file.
 • Dossiers: 248 official models and 260 parts across the BX, UX and CX lines and Hasbro releases, each with its published numbers, aliases and release information.
 
 THE MODEL
@@ -79,6 +80,17 @@ Spintelligence is an independent fan project. It is not affiliated with, endorse
 
 ```
 First release of Spintelligence: Beyblade X counter picker with 248 official models, offline database and photos, your own arsenal, custom combos, export/import. Unofficial fan-made tool.
+```
+
+## Release notes (1.2.0)
+
+```
+<en-US>
+• New: Battle plan. See which three of your Beyblades to bring and what to throw at each rival
+• Answers now come from the Beyblades you own first
+• Tick off your whole arsenal in one go
+• Less to scroll: the best counter is higher up, filters are tucked away
+</en-US>
 ```
 
 ## Release notes (1.1.1)

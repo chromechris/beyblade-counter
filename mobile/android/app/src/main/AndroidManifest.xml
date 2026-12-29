@@ -32,6 +32,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- a short tap when a verdict is stamped; granted without asking -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- "Find it by photo" hands over to the phone's own camera app, so no CAMERA permission is needed (declaring it would
          make Android ask for it). This only lets the app see that there is a camera app. -->

@@ -6,9 +6,10 @@
   const DATA_URLS = ['data/beyblade_x.json', '../beycounter/data/beyblade_x.json'];
   const LS_KEY = 'beycounter.collection';
   const RECENT_KEY = 'spintelligence.recent';
+  const PLAN_KEY = 'spintelligence.plan';
   const QUICK = ['DranSword 3-60F', 'DranBuster 1-60A', 'WizardRod 5-70DB', 'PhoenixWing 9-60GF', 'KnightShield 3-80N', 'HellsScythe 4-60T',
     'CobaltDragoon 2-60C', 'SharkEdge 3-60LF', 'UnicornSting 5-60GP', 'HellsChain 5-60HT', 'WizardArrow 4-80B', 'CobaltDrake 4-60F'];
-  const VERSION = '1.1.1';
+  const VERSION = '1.2.0';
   const SLOT_ORDER = ['blade', 'lock_chip', 'main_blade', 'assist_blade', 'assist_blade_2', 'ratchet', 'bit'];
   const BEATS = { Attack: 'Stamina', Stamina: 'Defense', Defense: 'Attack' };
   const K = { KO_SCALE: 25, BURST_SCALE: 30, SPIN_SCALE: 20, DASH_WEIGHT: 0.25, WEIGHT_PER_GRAM: 2.0, TYPE_BONUS: 1.1, MARGIN_GAIN: 3.0 };
@@ -26,7 +27,8 @@
 
   let DB = null;
   let collection = loadCollection();
-  const state = { opponent: null, pool: 'all', line: '', type: '', shown: 8, browseType: '' };
+  const state = { opponent: null, pool: null, line: '', type: '', shown: 8, browseType: '' };   // pool: null until the person chooses
+  let plan = loadPlan();
 
   // ------------------------------------------------------------------ data
   function buildDb(data) {
@@ -69,7 +71,12 @@
     return { a: v[0], d: v[1], s: v[2], da: v[3], b: v[4], w: v[5], est };
   }
 
+  const totalsOf = new WeakMap();   // the battle plan compares every pair, so add each model up once
   function totals(m, db = DB) {
+    if (!totalsOf.has(m)) totalsOf.set(m, addUp(m, db));
+    return totalsOf.get(m);
+  }
+  function addUp(m, db) {
     const t = { attack: 0, defense: 0, stamina: 0, dash: 0, burst_resistance: 0, weight_g: 0, estimated: false };
     for (const [slot, pid] of Object.entries(m.parts)) {
       const p = db.parts.get(pid);
@@ -118,18 +125,17 @@
 
   // The reasons behind a score in plain words: [label, sentence].
   const f0 = x => Math.round(x).toString();
-  const pct = x => `${Math.round(x * 100)}%`;
   function reasons(r) {
     const { ct: c, ot: o, candidate: cm, opponent: om, off, thr } = r;
     const win = {
-      'knock-out': () => `Knock it out: ${f0(c.attack)} attack and ${f0(c.dash)} dash against ${f0(o.defense)} defense (${pct(off.ko)} pressure).`,
-      'burst': () => `Burst it: ${f0(c.attack)} attack against ${f0(o.burst_resistance)} burst resistance (${pct(off.burst)} pressure).`,
-      'spin finish': () => `Outspin it: ${f0(c.stamina)} stamina against ${f0(o.stamina)} (${pct(off.spin)} pressure).`,
+      'knock-out': () => `Knock it out: your ${f0(c.attack)} attack and ${f0(c.dash)} dash against its ${f0(o.defense)} defense.`,
+      'burst': () => `Burst it: your ${f0(c.attack)} attack against its ${f0(o.burst_resistance)} burst resistance.`,
+      'spin finish': () => `Outspin it: your ${f0(c.stamina)} stamina against its ${f0(o.stamina)}.`,
     };
     const lose = {
-      'knock-out': () => `Getting knocked out: its ${f0(o.attack)} attack against your ${f0(c.defense)} defense (${pct(thr.ko)}).`,
-      'burst': () => `Getting burst: its ${f0(o.attack)} attack against your ${f0(c.burst_resistance)} burst resistance (${pct(thr.burst)}).`,
-      'spin finish': () => `Being outspun: its ${f0(o.stamina)} stamina against your ${f0(c.stamina)} (${pct(thr.spin)}).`,
+      'knock-out': () => `Getting knocked out: its ${f0(o.attack)} attack against your ${f0(c.defense)} defense.`,
+      'burst': () => `Getting burst: its ${f0(o.attack)} attack against your ${f0(c.burst_resistance)} burst resistance.`,
+      'spin finish': () => `Being outspun: its ${f0(o.stamina)} stamina against your ${f0(c.stamina)}.`,
     };
     return [
       ['Best plan', win[off.bestPath]()],
@@ -177,6 +183,48 @@
     saveCollection();
   }
 
+  // ----------------------------------------------------------- battle plan
+  // Which three of your Beyblades to bring: the set whose best answer to each rival is highest on average.
+  // Without rivals it plans for every model on file. rule = the 3-on-3 deck rule: no part appears twice.
+  function loadPlan() {
+    try { const p = JSON.parse(localStorage.getItem(PLAN_KEY)); if (p && Array.isArray(p.rivals)) return { rivals: p.rivals, rule: p.rule !== false }; } catch (e) { /* private mode */ }
+    return { rivals: [], rule: true };
+  }
+  function savePlan() { try { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch (e) { /* private mode */ } }
+  const rivals = () => plan.rivals.map(findModel).filter(Boolean);
+  const shareParts = (a, b) => { const p = Object.values(a.parts); return Object.values(b.parts).some(x => p.includes(x)); };
+
+  function pickTeam(mine, field, rule) {
+    let cands = mine.map(m => {
+      const scores = field.map(o => evaluate(m, o).score);
+      return { m, scores, mean: scores.reduce((a, b) => a + b, 0) / scores.length };
+    }).sort((a, b) => b.mean - a.mean);
+    if (cands.length > 40) {         // every trio of 40 is quick; beyond that keep the all-rounders and each rival's best answer
+      const keep = new Set(cands.slice(0, 30));
+      if (field.length <= 40) field.forEach((_, i) => keep.add(cands.reduce((a, b) => b.scores[i] > a.scores[i] ? b : a)));
+      cands = [...keep];
+    }
+    const clash = cands.map(a => cands.map(b => a !== b && rule && shareParts(a.m, b.m)));
+    let best = null;
+    const consider = ids => {
+      let sum = 0;
+      for (let r = 0; r < field.length; r++) { let top = 0; for (const i of ids) if (cands[i].scores[r] > top) top = cands[i].scores[r]; sum += top; }
+      const value = sum / field.length + ids.reduce((a, i) => a + cands[i].mean, 0) / ids.length * 0.02;   // on a tie, the better all-rounder
+      if (!best || ids.length > best.ids.length || (ids.length === best.ids.length && value > best.value)) best = { ids, value };
+    };
+    for (let a = 0; a < cands.length; a++) {
+      consider([a]);
+      for (let b = a + 1; b < cands.length; b++) {
+        if (clash[a][b]) continue;
+        consider([a, b]);
+        for (let c = b + 1; c < cands.length; c++) if (!clash[a][c] && !clash[b][c]) consider([a, b, c]);
+      }
+    }
+    const team = best.ids.map(i => cands[i]);
+    const answers = field.map((o, i) => { const t = team.reduce((a, b) => b.scores[i] > a.scores[i] ? b : a); return evaluate(t.m, o); });
+    return { team: team.map(t => t.m), answers };
+  }
+
   // ---------------------------------------------------------------- search
   const byName = pool => [...pool].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
@@ -202,8 +250,8 @@
   }
 
   // Combobox: a click opens the whole list A to Z, typing narrows it. Arrows move, Enter picks, Esc closes;
-  // announced to screen readers through ARIA.
-  function attachSearch(input, drop, getPool, onPick) {
+  // announced to screen readers through ARIA. With `has`, picking ticks an entry on or off and the list stays open.
+  function attachSearch(input, drop, getPool, onPick, has) {
     let items = [], sel = -1;
     drop.setAttribute('role', 'listbox');
     for (const [k, v] of Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-controls': drop.id, 'aria-expanded': 'false' })) input.setAttribute(k, v);
@@ -221,11 +269,11 @@
     };
     const render = () => {
       drop.innerHTML = items.length ? items.map((m, i) => `
-        <div class="drop-item" role="option" id="${drop.id}-${i}" data-i="${i}">
+        <div class="drop-item" role="option" id="${drop.id}-${i}" data-i="${i}"${has ? ` aria-checked="${has(m)}"` : ''}>
           ${photo(m)}
           <div><div class="n">${nameOf(m)}</div><div class="s">${esc(subtitle(m))}</div></div>
-          ${typeTag(m.type)}
-        </div>`).join('') : '<div class="drop-empty">Nothing on file by that name. Try one word, such as “wizard”.</div>';
+          ${typeTag(m.type)}${has ? '<i class="tick"></i>' : ''}
+        </div>`).join('') + (has ? '<div class="drop-foot"><button class="btn primary" type="button">Done</button></div>' : '') : '<div class="drop-empty">Nothing on file by that name. Try one word, such as “wizard”.</div>';
       show(true);
       drop.scrollTop = 0;
       input.removeAttribute('aria-activedescendant');
@@ -239,7 +287,12 @@
       render();
     };
     const closed = () => drop.classList.contains('hidden');
-    const pick = m => { input.value = ''; items = []; show(false); onPick(m); };
+    const pick = m => {
+      if (!has) { input.value = ''; items = []; show(false); onPick(m); return; }
+      onPick(m);
+      $$('.drop-item', drop).forEach((el, i) => el.setAttribute('aria-checked', String(has(items[i]))));
+      input.select();                // the next name replaces this one
+    };
     input.addEventListener('input', open);
     input.addEventListener('click', () => { if (closed()) open(); });
     input.addEventListener('keydown', e => {
@@ -251,7 +304,11 @@
     });
     drop.addEventListener('mousedown', e => e.preventDefault());   // keep the focus in the box
     drop.addEventListener('touchmove', () => input.blur(), { passive: true });   // scrolling puts the phone keyboard away
-    drop.addEventListener('click', e => { const it = e.target.closest('.drop-item'); if (it) pick(items[+it.dataset.i]); });
+    drop.addEventListener('click', e => {
+      const it = e.target.closest('.drop-item');
+      if (it) pick(items[+it.dataset.i]);
+      else if (e.target.closest('.drop-foot button')) { input.value = ''; show(false); input.blur(); }
+    });
     document.addEventListener('click', e => { if (!drop.contains(e.target) && e.target !== input) show(false); });
   }
 
@@ -316,11 +373,13 @@
     return `<button class="own${on ? ' on' : ''}" data-own="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(m.name)} in my arsenal">${on ? 'I own it' : 'Add to arsenal'}</button>`;
   };
 
-  function modelCard(m) {
+  const removeButton = m => `<button class="own rm" data-own="${esc(m.id)}" aria-label="Remove ${esc(m.name)}">Remove</button>`;
+
+  function modelCard(m, i, all, button = ownButton) {
     return `<article class="card">
         <button class="pick-btn" data-detail="${esc(m.id)}">${print(m)}<span class="n">${nameOf(m)}</span></button>
         <div class="s">${typeTag(m.type)}<span>${esc(m.product_code || (m.custom ? 'Custom' : lineOf(m)))}</span></div>
-        ${ownButton(m)}
+        ${button(m)}
       </article>`;
   }
 
@@ -333,36 +392,36 @@
     const t = totals(m);
     const beatenBy = Object.keys(BEATS).find(k => BEATS[k] === m.type);
     $('#oppCard').innerHTML = `<div class="target">
-        ${print(m, true)}
+        <button class="peek" data-detail="${esc(m.id)}" tabindex="-1" aria-hidden="true">${print(m, true)}</button>
         <div>
-          <h2 class="name" id="targetName" tabindex="-1">${nameOf(m)}</h2>
+          <h2 class="name" id="targetName" tabindex="-1"><button class="peek" data-detail="${esc(m.id)}">${nameOf(m)}</button></h2>
           <div class="facts">${typeTag(m.type)}<span class="s">${esc(subtitle(m))}</span></div>
-          <p class="weak">${beatenBy ? `Weak to ${beatenBy} types.` : 'Balance: no type weakness.'}</p>
+          <p class="weak">${beatenBy ? `Weak to ${beatenBy}.` : 'No type weakness.'}</p>
         </div>
         ${statBars(t)}
-        <div class="actions">
-          <button class="btn" data-detail="${esc(m.id)}">Open its file</button>
-          <button class="btn" id="oppClear">Change target</button>
-        </div>
+        <button class="btn" id="oppClear" aria-label="Change target">Change</button>
       </div>`;
   }
 
-  // Nobody should need to know a name: offer the last targets, a few well-known models and the photo index.
+  // Nobody should need to know a name: offer the last targets and a few well-known models.
   function renderPicks() {
     const recent = loadRecent().map(findModel).filter(Boolean);
     const quick = QUICK.map(id => DB.models.get(id)).filter(m => m && !recent.includes(m)).slice(0, Math.max(3, 6 - recent.length));
     const thumb = (m, note) => `<button class="pick-btn" data-opponent="${esc(m.id)}">${print(m)}<span class="n">${nameOf(m)}</span>${note ? `<span class="s">${note}</span>` : ''}</button>`;
     $('#oppPicks').innerHTML = `
       <h3>Or tap one of these</h3>
-      <div class="picks">${recent.map(m => thumb(m, 'Recent')).join('')}${quick.map(m => thumb(m)).join('')}</div>
-      <h3>Don’t know its name?</h3>
-      <button class="btn" data-doc="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Find it by photo</button>`;
+      <div class="picks">${recent.map(m => thumb(m, 'Recent')).join('')}${quick.map(m => thumb(m)).join('')}</div>`;
   }
 
   function renderResults() {
     const box = $('#results');
     if (!state.opponent) { box.innerHTML = ''; return; }
-    const mine = state.pool === 'mine';
+    // people who told us what they own get an answer they can throw; everyone else gets the whole file
+    const mine = (state.pool || (collection.entries.length ? 'mine' : 'all')) === 'mine';
+    $$('#poolSeg button').forEach(b => { const on = (b.dataset.pool === 'mine') === mine; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+    const active = [state.type, state.line].filter(Boolean).length;
+    $('#filterBtn').textContent = active ? `Filter (${active})` : 'Filter';
+    $('#resultsTitle').textContent = mine ? 'Best from your arsenal' : 'Best counters';
     let pool = mine ? collectionModels() : DB.modelsList;
     if (mine && !pool.length) {
       box.innerHTML = '<div class="note"><p>You have not added any Beyblades yet.</p><button class="btn primary" data-goto="collection">Add the ones you own</button></div>';
@@ -377,20 +436,26 @@
     }
     const [top, ...rest] = ranked;
     const shown = rest.slice(0, state.shown - 1);
+    const better = mine && !active ? rank(state.opponent, DB.modelsList, 1)[0] : null;
+    const tip = better && better.score >= top.score + 5 && !inCollection(better.candidate.id)
+      ? `<p class="tip">Not in your arsenal: <button class="link" data-detail="${esc(better.candidate.id)}" data-vs="1">${nameOf(better.candidate)}</button> scores ${Math.round(better.score)} against it.</p>`
+      : !mine && !collection.entries.length
+        ? '<div class="note"><p>Tell the app what you own and it answers with a Beyblade you can throw right now.</p><button class="btn" data-goto="collection">Add my Beyblades</button></div>' : '';
     box.innerHTML = `
       <article class="best">
         ${print(top.candidate, true)}
         <div>
-          <p class="muted">${top.score >= 55 ? 'Use this one' : 'Closest you have, but it is not an advantage'}</p>
+          <p class="muted">${top.score >= 55 ? 'Throw this one' : mine ? 'Closest you have, but it is not an advantage' : 'Closest match, but it is not an advantage'}</p>
           <h3 class="name" style="margin:4px 0 0">${nameOf(top.candidate)}</h3>
           <div class="facts">${typeTag(top.candidate.type)}<span class="s">${esc(subtitle(top.candidate))}</span></div>
           ${verdictBlock(top)}
         </div>
         <div class="rest" style="grid-column:1/-1">
           ${whyBlock(top)}
-          <div class="actions"><button class="btn primary" data-detail="${esc(top.candidate.id)}" data-vs="1">Compare head to head</button>${top.candidate.custom ? '' : ownButton(top.candidate)}</div>
+          <div class="actions"><button class="btn" data-detail="${esc(top.candidate.id)}" data-vs="1">Compare head to head</button>${mine ? '' : ownButton(top.candidate)}</div>
         </div>
       </article>
+      ${tip}
       ${shown.length ? `<h3>Also works</h3><ol class="rows" start="2">${shown.map((r, i) => `
         <li class="row"><button class="open" data-detail="${esc(r.candidate.id)}" data-vs="1" style="--c:${inkOf(r.verdict)}">
           <span class="rank">${i + 2}</span>${photo(r.candidate)}
@@ -404,8 +469,8 @@
   // ---------------------------------------------------- arsenal, dossiers
   function renderCollection() {
     const ms = collectionModels();
-    $('#colCards').innerHTML = ms.length ? ms.map(modelCard).join('')
-      : '<div class="note"><p>Your arsenal is empty. Search above, take a photo of one, or tick them off in the dossiers.</p><button class="btn" data-goto="browse">Open the dossiers</button></div>';
+    $('#colCards').innerHTML = ms.map(m => modelCard(m, 0, ms, removeButton)).join('');
+    $('#colLead').hidden = !!ms.length;
     $('#colCount').textContent = ms.length;
   }
 
@@ -415,7 +480,60 @@
     if (line) ms = ms.filter(m => (m.line || '') === line);
     if (state.browseType) ms = ms.filter(m => m.type === state.browseType);
     $('#browseCount').textContent = `${ms.length} ${ms.length === 1 ? 'file' : 'files'}`;
-    $('#browseCards').innerHTML = ms.map(modelCard).join('') || '<div class="note"><p>Nothing on file matches. Try one word of the name, or another type.</p></div>';
+    $('#browseCards').innerHTML = ms.map(m => modelCard(m)).join('') || '<div class="note"><p>Nothing on file matches. Try one word of the name, or another type.</p></div>';
+  }
+
+  // ----------------------------------------------------------- battle plan
+  function renderPlan() {
+    const mine = collectionModels(), field = rivals();
+    $('#planRivals').hidden = !mine.length;
+    if (!mine.length) {
+      $('#planTeam').innerHTML = `<h2>What should you bring?</h2>
+        <p class="lead">Tell the app what you own. It picks the three to bring and what to throw at each rival.</p>
+        <div class="actions"><button class="btn primary" data-goto="collection">Add my Beyblades</button></div>`;
+      return;
+    }
+    const { team, answers } = pickTeam(mine, field.length ? field : DB.modelsList, plan.rule);
+    const good = answers.filter(r => r.score >= 55), n = team.length;
+    const job = m => {
+      const won = answers.filter(r => r.candidate === m);
+      return won.length ? `Best for ${won.length}${field.length ? ` of ${field.length}` : ''}` : 'In reserve';
+    };
+    const spare = n < 3 ? (mine.length > n ? '<p class="s">Your other Beyblades share a part with these. Turn the rule off to use them anyway.</p>' : `<p class="s">Add ${mine.length === 1 ? 'two more' : 'one more'} to your arsenal for a full three.</p>`) : '';
+    $('#planTeam').innerHTML = `<h2>${['Bring this one', 'Bring these two', 'Bring these three'][n - 1]}</h2>
+      <p class="lead">${field.length
+        ? (good.length === field.length ? `You have a good answer to ${field.length === 1 ? 'your rival' : `all ${field.length} rivals`}.` : good.length ? `You have a good answer to ${good.length} of ${field.length} rivals.` : 'These are your best shot, but none has the advantage.')
+        : `Your best all-round pick. A good answer to ${good.length} of ${DB.modelsList.length} Beyblades.`}</p>
+      <div class="picks trio">${team.map(m => `<button class="pick-btn" data-detail="${esc(m.id)}">${print(m, true)}<span class="n">${nameOf(m)}</span><span class="s">${job(m)}</span></button>`).join('')}</div>
+      ${spare}
+      <label class="check"><input type="checkbox" id="planRule"${plan.rule ? ' checked' : ''}> No part used twice (3-on-3 rule)</label>`;
+
+    $('#rivalLead').textContent = field.length ? '' : 'Tick the Beyblades you expect and the three above are picked for them.';
+    const row = (r, own) => `<li class="row plan-row"><button class="open" data-answer="${esc(r.candidate.id)}" data-against="${esc(r.opponent.id)}" style="--c:${inkOf(r.verdict)}">
+        ${photo(r.opponent)}<span><span class="n">${nameOf(r.opponent)}</span><span class="s"><span>Throw ${nameOf(r.candidate)}</span></span></span>
+        <span class="res"><b>${Math.round(r.score)}</b><span>${cap(r.verdict)}</span></span></button>${own ? `<button class="drop-rival" data-unrival="${esc(r.opponent.id)}" aria-label="Remove ${esc(r.opponent.name)} from the plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ''}</li>`;
+    if (field.length) {
+      const gap = [...answers].sort((a, b) => a.score - b.score)[0];
+      const fix = gap.score < 55 ? rank(gap.opponent, DB.modelsList, 1)[0] : null;
+      $('#planRows').innerHTML = `<ul class="rows">${answers.map(r => row(r, true)).join('')}</ul>
+        ${fix && fix.score >= 55 && !inCollection(fix.candidate.id) ? `<p class="tip">Your gap is ${esc(gap.opponent.name)}. <button class="link" data-detail="${esc(fix.candidate.id)}">${nameOf(fix.candidate)}</button> would answer it with ${Math.round(fix.score)}.</p>` : ''}
+        <button class="link" id="planClear">Clear the rivals</button>`;
+      return;
+    }
+    const recent = loadRecent().map(findModel).filter(Boolean);
+    const seen = new Set(), hard = [...answers].sort((a, b) => a.score - b.score).filter(r => { const b = bladeId(r.opponent); return !seen.has(b) && seen.add(b); }).slice(0, 3);
+    $('#planRows').innerHTML = `${recent.length ? `<h3>Looked up lately</h3><div class="chips">${recent.map(m => `<button class="btn" data-rival="${esc(m.id)}"><span>${nameOf(m)}</span></button>`).join('')}</div>` : ''}
+      <h3>Hardest for your three</h3><ul class="rows">${hard.map(r => row(r)).join('')}</ul>`;
+    if (n < 3) $('#planRows h3:last-of-type').textContent = 'Hardest for you';
+  }
+  function toggleRival(id) {
+    plan.rivals = plan.rivals.includes(id) ? plan.rivals.filter(x => x !== id) : [...plan.rivals, id];
+    savePlan(); renderPlan();
+  }
+  function changePlan(fn, msg) {
+    const before = plan.rivals;
+    fn(); savePlan(); renderPlan();
+    toast(msg, () => { plan.rivals = before; savePlan(); renderPlan(); });
   }
 
   // ------------------------------------------------------------- one file
@@ -542,17 +660,17 @@
         <p class="n">No Beyblade found in this photo</p>
         <p class="lead">Try again from straight above and closer. Or tap the Beyblade in the photo and it will look there.</p></div></div>${shutter(true, true)}${dossiers}`;
     const best = s.result.top[0], name = b => esc(DB.parts.get(b).name), picked = s.blade !== best.blade;
-    const ms = modelsWith(s.blade), forArsenal = here.tab === 'collection';
+    const ms = modelsWith(s.blade), forArsenal = here.tab === 'collection', forPlan = here.tab === 'plan';
     const others = s.result.top.filter(t => t.blade !== s.blade).slice(0, 6);
     const title = picked ? name(s.blade) : best.p >= SURE ? `It’s ${/^[AEIOU]/.test(name(s.blade)) ? 'an' : 'a'} ${name(s.blade)}` : `Not sure. Maybe ${name(s.blade)}?`;
     return `${head}
       <div class="evidence">${evidence}<div role="status">
         <p class="n">${title}</p>
-        <p class="lead">${ms.length === 1 ? (forArsenal ? 'There is one version on file.' : 'There is one version on file. Tap it to see what beats it.')
-          : `The ratchet and bit are hidden from above, so ${forArsenal ? 'add the version you own.' : 'pick the version you are facing.'}`}</p>
+        <p class="lead">${ms.length === 1 ? (forArsenal || forPlan ? 'There is one version on file.' : 'There is one version on file. Tap it to see what beats it.')
+          : `The ratchet and bit are hidden from above, so ${forArsenal ? 'add the version you own.' : forPlan ? 'pick the version your rival has.' : 'pick the version you are facing.'}`}</p>
         <p class="s">Circle in the wrong place? Tap the Beyblade in the photo.</p></div></div>
-      ${forArsenal ? `<div class="cards">${ms.map(modelCard).join('')}</div>`
-        : `<div class="picks">${ms.map(m => `<button class="pick-btn" data-opponent="${esc(m.id)}">${print(m)}<span class="n">${nameOf(m)}</span><span class="s">${esc(subtitle(m))}</span></button>`).join('')}</div>`}
+      ${forArsenal ? `<div class="cards">${ms.map(m => modelCard(m)).join('')}</div>`
+        : `<div class="picks">${ms.map(m => `<button class="pick-btn" data-${forPlan ? 'rival' : 'opponent'}="${esc(m.id)}">${print(m)}<span class="n">${nameOf(m)}</span><span class="s">${esc(subtitle(m))}</span></button>`).join('')}</div>`}
       <h3>Not this one? It could be</h3>
       <div class="picks others">${others.map(t => { const m = modelsWith(t.blade)[0]; return `<button class="pick-btn" data-blade="${esc(t.blade)}"><span class="print">${img(bladeImage(t.blade, m))}</span><span class="n">${name(t.blade)}</span></button>`; }).join('')}</div>
       ${shutter(false, true)}${dossiers}`;
@@ -613,7 +731,7 @@
     if (newTarget) {
       state.opponent = next.opp ? findModel(next.opp) : null;
       state.shown = 8;
-      if (state.opponent) saveRecent(state.opponent.id);
+      if (state.opponent && next.tab === 'finder') saveRecent(state.opponent.id);
       renderOpponent(); renderResults();
       const f = $('#finder');
       f.classList.remove('filed'); void f.offsetWidth; f.classList.toggle('filed', !!state.opponent);
@@ -624,9 +742,10 @@
       $$('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + next.tab));
       if (next.tab === 'collection') renderCollection();
       if (next.tab === 'browse') renderBrowse();
+      if (next.tab === 'plan') renderPlan();
       if (next.tab === 'finder') { if (!state.opponent) renderPicks(); renderResults(); }
       window.scrollTo(0, newTarget ? 0 : scrollOf[next.tab] || 0);
-    } else if (newTarget) window.scrollTo(0, 0);
+    } else if (newTarget && next.tab === 'finder') window.scrollTo(0, 0);
     const dlg = $('#modal');
     if (next.doc !== prev.doc || next.vs !== prev.vs) {
       const page = { about: aboutHtml, photo: photoHtml }[next.doc], m = next.doc && !page ? findModel(next.doc) : null;
@@ -641,16 +760,27 @@
         dlg.close ? dlg.close() : dlg.removeAttribute('open');
       }
     }
-    if (newTarget && !next.doc && state.opponent) $('#targetName').focus({ preventScroll: true });
+    if (newTarget && !next.doc && state.opponent && next.tab === 'finder') $('#targetName').focus({ preventScroll: true });
   }
 
-  const setOpponent = m => go({ tab: 'finder', opp: m.id, doc: null, vs: false });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const buzz = ms => { if (!calm.matches && navigator.vibrate) navigator.vibrate(ms); };
+
+  // The photo that was tapped becomes the clipped print in the file, and the phone taps back as the verdict is stamped.
+  function setOpponent(m, from) {
+    const move = () => go({ tab: 'finder', opp: m.id, doc: null, vs: false });
+    const print = from && !here.doc && $('.print', from);
+    setTimeout(() => buzz(18), 440);
+    if (!print || calm.matches || !document.startViewTransition) { move(); return; }
+    print.style.viewTransitionName = 'subject';
+    document.startViewTransition(() => { print.style.viewTransitionName = ''; move(); });
+  }
   const closeFile = () => { if (here.doc) history.back(); };
 
   // Adding and removing are one tap and can be undone, so nothing asks "are you sure?"
   function refreshOwned() {
     $('#colCount').textContent = collection.entries.length;
-    $$('[data-own]').forEach(b => { const m = findModel(b.dataset.own); if (m) b.outerHTML = ownButton(m); });
+    $$('[data-own]').forEach(b => { const m = findModel(b.dataset.own); if (m && !b.classList.contains('rm')) b.outerHTML = ownButton(m); });
   }
   function changeCollection(fn, msg) {
     const before = [...collection.entries];
@@ -658,13 +788,15 @@
     const focusId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.own : null;
     const refresh = () => {
       if (here.tab === 'collection') renderCollection();
+      if (here.tab === 'plan') renderPlan();
       refreshOwned();
-      if (here.tab === 'finder' && state.opponent && state.pool === 'mine') renderResults();
+      if (here.tab === 'finder' && state.opponent && state.pool !== 'all') renderResults();
       const b = focusId && $$('[data-own]').find(x => x.dataset.own === focusId && x.offsetParent);
       if (b) b.focus({ preventScroll: true });
     };
     refresh();
-    toast(msg, () => { collection.entries = before; saveCollection(); refresh(); });
+    buzz(8);
+    if (msg) toast(msg, () => { collection.entries = before; saveCollection(); refresh(); });
   }
 
   // ------------------------------------------------------- custom builder
@@ -784,16 +916,16 @@
     $('#colCount').textContent = collection.entries.length;
 
     attachSearch($('#oppSearch'), $('#oppDrop'), () => DB.modelsList, setOpponent);
-    attachSearch($('#colSearch'), $('#colDrop'), () => DB.modelsList, m => {
-      if (inCollection(m.id)) toast(`${m.name} is already in your arsenal`);
-      else changeCollection(() => addToCollection(m), `Added ${m.name}`);
-    });
+    attachSearch($('#colSearch'), $('#colDrop'), () => DB.modelsList,
+      m => changeCollection(() => inCollection(m.id) ? removeFromCollection(m.id) : addToCollection(m)), m => inCollection(m.id));
+    attachSearch($('#rivalSearch'), $('#rivalDrop'), () => DB.modelsList, m => toggleRival(m.id), m => plan.rivals.includes(m.id));
 
     const segment = (sel, attr, fn) => $(sel).addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       $$(`${sel} button`).forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
       fn(b.dataset[attr]);
     });
+    $('#filterBtn').addEventListener('click', () => { const f = $('#filters'); f.hidden = !f.hidden; $('#filterBtn').setAttribute('aria-expanded', String(!f.hidden)); });
     segment('#poolSeg', 'pool', v => { state.pool = v; state.shown = 8; renderResults(); });
     segment('#browseType', 'type', v => { state.browseType = v; renderBrowse(); });
     $('#lineFilter').addEventListener('change', e => { state.line = e.target.value; renderResults(); });
@@ -814,7 +946,14 @@
         if (inCollection(m.id)) changeCollection(() => removeFromCollection(m.id), `Removed ${m.name}`);
         else changeCollection(() => addToCollection(m), `Added ${m.name}`);
       }
-      else if (d.opponent) { const m = findModel(d.opponent); if (m) setOpponent(m); }
+      else if (d.opponent) { const m = findModel(d.opponent); if (m) setOpponent(m, b); }
+      else if (d.answer) go({ opp: d.against, doc: d.answer, vs: true });
+      else if (d.rival) {
+        const m = findModel(d.rival), add = () => { if (!plan.rivals.includes(m.id)) changePlan(() => { plan.rivals = [...plan.rivals, m.id]; }, `Added ${m.name} to the plan`); };
+        if (here.doc) { addEventListener('popstate', () => setTimeout(add), { once: true }); closeFile(); } else add();
+      }
+      else if (d.unrival) changePlan(() => { plan.rivals = plan.rivals.filter(x => x !== d.unrival); }, `Removed ${findModel(d.unrival).name}`);
+      else if (b.id === 'planClear') changePlan(() => { plan.rivals = []; }, 'Rivals cleared');
       else if (d.detail) go({ doc: d.detail, vs: !!d.vs });
       else if (b.id === 'oppClear') { go({ opp: null }); $('#oppSearch').focus(); }
       else if (b.id === 'moreBtn') {
@@ -834,6 +973,7 @@
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeFile();
     });
     // photo buttons are labels around a file input; both are redrawn with the dialog, so listen on the document
+    document.addEventListener('change', e => { if (e.target.id === 'planRule') { plan.rule = e.target.checked; savePlan(); renderPlan(); $('#planRule').focus(); } });
     document.addEventListener('change', e => { if ('photo' in e.target.dataset && e.target.files[0]) takePhoto(e.target.files[0]); });
     document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('label[role=button]')) { e.preventDefault(); $('input', e.target).click(); } });
     $('#toast button').addEventListener('click', () => { const f = undoFn; $('#toast').classList.add('hidden'); if (f) f(); });
